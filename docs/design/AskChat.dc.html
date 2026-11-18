@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask chat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0c1013}
+a{color:#8fd3e8}a:hover{color:#b9e6f2}
+.ov{font:700 11px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.58)}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:18px}
+.navi{display:flex;align-items:center;gap:6px;font:600 13px Manrope,sans-serif;color:rgba(255,255,255,.58);text-decoration:none;padding:8px 4px;min-height:44px}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border-top:1px solid rgba(255,255,255,.07);text-decoration:none;color:#eef2f1;font-size:15px}
+.row:first-child{border-top:0}
+.val{font-size:14px;color:rgba(255,255,255,.62);text-align:right}
+.tg{width:44px;height:26px;border-radius:13px;background:rgba(255,255,255,.14);position:relative;flex:none}
+.tg i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.tg.on{background:#3f9e84}.tg.on i{left:21px}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+@keyframes orbBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes orbD1{0%,100%{transform:translate(-14%,-10%)}50%{transform:translate(18%,12%)}}
+@keyframes orbD2{0%,100%{transform:translate(18%,14%)}50%{transform:translate(-14%,-16%)}}
+@keyframes orbHalo{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes orbWake{0%{transform:scale(1)}30%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes orbFlash{0%{opacity:1;transform:scale(.9)}100%{opacity:0;transform:scale(2.2)}}
+.orb{position:absolute;display:block;border-radius:50%;z-index:6;text-decoration:none;animation:orbWake 900ms ease-out 1}
+.orb .halo{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,rgba(143,211,232,.5),rgba(143,211,232,0) 68%);animation:orbHalo 4.6s ease-in-out infinite}
+.orb .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(143,211,232,.7);animation:orbFlash 900ms ease-out 1 both}
+.orb .body{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#12303b;animation:orbBreath 5.2s ease-in-out infinite;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);transition:transform .2s}
+.orb:hover .body{transform:scale(1.08)}.orb:active .body{transform:scale(.88)}
+.orb .spin{position:absolute;inset:-35%;background:conic-gradient(from 0deg,#2f7fb8,#8fd3e8,#4fb89a,#c9b8e8,#2f7fb8);animation:orbSpin 12s linear infinite;filter:blur(6px);opacity:.92}
+.orb .b1,.orb .b2{position:absolute;width:68%;height:68%;border-radius:50%;filter:blur(5px)}
+.orb .b1{top:4%;left:4%;background:rgba(255,255,255,.6);animation:orbD1 7s ease-in-out infinite}
+.orb .b2{bottom:2%;right:2%;background:rgba(79,184,154,.85);animation:orbD2 9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.orb,.orb *{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 1000px; position: relative; overflow: hidden; background: #0c1013; color: #eef2f1; font-family: Manrope, sans-serif; ">
+  <div aria-hidden="true" style="position: absolute; inset: 0 0 auto 0; height: 340px; background: radial-gradient(110% 70% at 80% 0%, rgba(47,127,184,.2), rgba(12,16,19,0) 70%), radial-gradient(80% 60% at 0% 10%, rgba(63,158,132,.14), rgba(12,16,19,0) 70%);"></div>
+  <a href="Main.dc.html" aria-label="Back" style="position: absolute; top: 52px; right: 20px; z-index: 7; min-height: 40px; box-sizing: border-box; padding: 0 16px 0 12px; border-radius: 999px; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #eef2f1; text-decoration: none; font: 700 13px Manrope, sans-serif;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</a>
+  <div style="position: absolute; top: 52px; left: 20px; right: 120px; min-height: 40px; display: flex; align-items: center; gap: 12px; z-index: 5;">
+    <a href="AskHome.dc.html" aria-label="All chats" style="min-width: 40px; min-height: 40px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.7);"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg></a>
+    <span style="font: 600 15px Manrope, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Portfolio and knife set</span>
+  </div>
+  <div style="position: relative; padding: 118px 20px 190px; display: flex; flex-direction: column; gap: 22px;">
+    <div style="align-self: flex-end; max-width: 78%; padding: 12px 16px; border-radius: 20px 20px 6px 20px; background: rgba(143,211,232,.14); font-size: 15px; line-height: 1.45;">What did I say about the portfolio?</div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="font-size: 15px; line-height: 1.6;">You mentioned it twice. On Sunday you said:</div>
+      <blockquote style="margin: 0; padding: 4px 0 4px 14px; border-left: 2px solid rgba(143,211,232,.5); font: 300 16px/1.55 Sora, sans-serif; color: rgba(255,255,255,.88);">I think I keep putting it off because I don't know what I want it to say about me.</blockquote>
+      <div style="font-size: 15px; line-height: 1.6;">In your Nov 9 journal entry you said you'd start once the kitchen is done.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;"><a href="#" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(143,211,232,.1); border: 1px solid rgba(143,211,232,.3); color: #cfeaf3; font: 600 12px Manrope, sans-serif; text-decoration: none;"><b style="font-weight: 700; color: #8fd3e8;">Thought</b>Sun 6:40 PM</a><a href="#" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(143,211,232,.1); border: 1px solid rgba(143,211,232,.3); color: #cfeaf3; font: 600 12px Manrope, sans-serif; text-decoration: none;"><b style="font-weight: 700; color: #8fd3e8;">Journal</b>Nov 9</a></div>
+    </div>
+    <div style="align-self: flex-end; max-width: 78%; padding: 12px 16px; border-radius: 20px 20px 6px 20px; background: rgba(143,211,232,.14); font-size: 15px; line-height: 1.45;">Move the knife set to Saturday</div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="font-size: 15px; line-height: 1.6;">Saturday has a free window at noon. Want me to put it there?</div>
+      <div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; border-color: rgba(143,211,232,.3);">
+        <div style="display: flex; flex-direction: column; gap: 2px;"><span class="ov" style="color: #8fd3e8;">Proposed change</span><span style="font-size: 15px; font-weight: 700; margin-top: 6px;">Order the knife set</span><span style="font-size: 13px; color: rgba(255,255,255,.62);">Fri → Sat 21 · 12:00 PM</span></div>
+        <div style="display: flex; gap: 8px;"><button style="min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: linear-gradient(90deg,#8fd3e8,#a8c7bd); color: #0b1113; font: 700 14px Manrope, sans-serif;">Do it</button><button style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: none; color: #eef2f1; font: 600 14px Manrope, sans-serif;">Not now</button></div>
+      </div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 28px; background: linear-gradient(rgba(12,16,19,0), #0c1013 28%); display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; gap: 8px; align-items: center;"><span style="font-size: 12px; color: rgba(255,255,255,.58);">Searching</span><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); color: #eef2f1; font: 600 12px Manrope, sans-serif; text-decoration: none;">Everything ▾</a></div>
+    <label style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 8px 0 18px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden;">Message</span>
+      <input type="text" placeholder="Reply" style="flex: 1; background: none; border: 0; color: #eef2f1; font: 500 15px Manrope, sans-serif; outline: none;">
+      <span aria-label="Voice" style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.75);"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <span aria-label="Send" style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#8fd3e8,#4fb89a); color: #0b1113;"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+    </label>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Capture review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0c1013}
+a{color:#8fd3e8}a:hover{color:#b9e6f2}
+.ov{font:700 11px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.58)}
+.row{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.kind{font:700 10.5px/1 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.dest{font-size:13px;color:rgba(255,255,255,.62)}
+.pill{min-height:36px;padding:0 16px;border-radius:999px;font:700 13px Manrope,sans-serif}
+</style>
+</helmet>
+<div style="width: 390px; height: 1000px; position: relative; overflow: hidden; background: #0c1013; color: #eef2f1; font-family: Manrope, sans-serif;">
+  <div aria-hidden="true" style="position: absolute; inset: 0 0 auto 0; height: 300px; background: radial-gradient(120% 80% at 30% 0%, rgba(47,127,184,.3), rgba(12,16,19,0) 70%), radial-gradient(80% 60% at 90% 0%, rgba(79,184,154,.22), rgba(12,16,19,0) 70%);"></div>
+  <div style="position: relative; padding: 56px 20px 140px; display: flex; flex-direction: column; gap: 18px;">
+    <a href="Main.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px; display: flex; align-items: center;">← Today</a>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <h1 style="margin: 0; font: 400 28px/1.15 Sora, sans-serif; letter-spacing: -.02em;">Here's what I got.</h1>
+      <p style="margin: 0; font-size: 14px; color: rgba(255,255,255,.62);">6 things from one brain dump. One needs a call from you.</p>
+    </div>
+
+    <p style="margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.03); font: 300 14px/1.55 Sora, sans-serif; color: rgba(255,255,255,.72);">"…call NTTA about the toll bill before I do my registration, and I need a rug for the living room, add Scenery by Ryo Fukui to my jazz list, I really want to get out more…"</p>
+
+    <div class="row">
+      <span class="kind" style="color: #8fd3e8;">Action</span>
+      <span style="font-weight: 700; font-size: 15px;">Call NTTA about the toll bill</span>
+      <span class="dest">Today · due Thu · filed under Car</span>
+    </div>
+    <div class="row">
+      <span class="kind" style="color: #8fd8d6;">Project item</span>
+      <span style="font-weight: 700; font-size: 15px;">Rug for the living room</span>
+      <span class="dest">Life · Refurnish apartment · to buy</span>
+    </div>
+    <div class="row">
+      <span class="kind" style="color: #a8c7bd;">List</span>
+      <span style="font-weight: 700; font-size: 15px;">Scenery, Ryo Fukui</span>
+      <span class="dest">Life · Japanese jazz</span>
+    </div>
+    <div class="row">
+      <span class="kind" style="color: #62c2a4;">Intention</span>
+      <span style="font-weight: 700; font-size: 15px;">Get out more</span>
+      <span class="dest">Life · already in your Q4 season</span>
+    </div>
+    <div class="row">
+      <span class="kind" style="color: #c9b8e8;">Vault · Learn</span>
+      <span style="font-weight: 700; font-size: 15px;">This UX/UI redesign will teach you more…</span>
+      <span class="dest">Mind · Vault · YouTube · Design</span>
+    </div>
+    <div class="row" style="border-color: rgba(232,226,212,.3);">
+      <span class="kind" style="color: #e8e2d4;">Thought or journal?</span>
+      <span style="font-weight: 700; font-size: 15px;">Frustrated when meetings run over</span>
+      <div style="display: flex; gap: 8px; padding-top: 4px;">
+        <button class="pill" style="border: 0; background: linear-gradient(90deg, #8fd3e8, #a8c7bd); color: #0b1113;">Thought</button>
+        <button class="pill" style="background: none; border: 1px solid rgba(255,255,255,.18); color: #eef2f1;">Journal</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(rgba(12,16,19,0), #0c1013 30%);">
+    <a href="Main.dc.html" style="min-height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, #8fd3e8, #a8c7bd); color: #0b1113; font: 700 15px Manrope, sans-serif; text-decoration: none;">Save all</a>
+    <span style="text-align: center; font-size: 13px; color: rgba(255,255,255,.58);">Skip the question and I'll file it as a thought.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
