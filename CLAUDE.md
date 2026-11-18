@@ -61,4 +61,5 @@ Avoid, **unless it is in the design pack (docs/design)**: Lucide icons, pure whi
 In practice: the boards are the spec. Copy what they show; add nothing decorative or explanatory they don't. Empty sections are hidden, not explained.
 
 ## Working style
+- Revisions are batched (Jay, Nov 19): when Jay lists changes, add them to `docs/revisions.md` and do not build them until he says go; then do them all at once.
 Jay values organization and productivity. Keep replies short, plain words, no jargon. Ask before irreversible or account-level actions. Check designs against the boards before building a screen.
