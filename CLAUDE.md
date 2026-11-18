@@ -21,7 +21,7 @@ Vite + React + TypeScript SPA, installable PWA (vite-plugin-pwa) · PowerSync (l
 Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal project in production (unverified). Last-write-wins conflicts are fine (single user, append-only journal). PWA limits until native: no home screen widget, no pinned live countdown, no lock screen capture.
 
 ## Build plan
-1. **Foundations** (in progress): project, Supabase, Google sign-in, PowerSync, installable PWA shell, offline status dot, dev/prod environments. Done when the app installs, opens offline, and syncs a test item both ways.
+1. **Foundations** (done Nov 18, except separate prod accounts): project, Supabase, Google sign-in, PowerSync, installable PWA shell, offline status dot, dev/prod environments. Done when the app installs, opens offline, and syncs a test item both ways.
 2. **v1 the loop:** onboarding + payday countdown, one mic with review screen, Today, Life, Seasons + weekly view, Google Calendar read, Thoughts, reminders by web push, desktop layout.
 3. **v1.5 Mind:** Vault (Notion import, shuffle), Journal with kept audio, read-only Chat with cited sources, morning email digest.
 4. **v2 Jarvis:** Patterns + monthly update, smart suggestions near due dates, resurfacing.
@@ -38,8 +38,8 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 - `.env.example` lists VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_POWERSYNC_URL. Jay creates these accounts; never ask for secret/service keys.
 
 ## Next steps
-1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Left for Foundations: Jay checks offline add + install on phone; separate prod Supabase/PowerSync later, before real data matters.
-2. Port the Today, Life, Capture screens from docs/design into React, phone first, then the desktop layout.
+1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Installed on Jay's Android phone from the short URL. Separate prod Supabase/PowerSync later, before real data matters.
+2. v1: app shell (tabs + Chat pill), then port the Today, Life, Capture screens from docs/design into React, phone first, then the desktop layout.
 
 ## Working style
 Jay values organization and productivity. Keep replies short, plain words, no jargon. Ask before irreversible or account-level actions. Check designs against the boards before building a screen.
