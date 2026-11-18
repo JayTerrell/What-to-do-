@@ -46,7 +46,7 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 
 ## Next steps
 1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Installed on Jay's Android phone from the short URL. Separate prod Supabase/PowerSync later, before real data matters.
-2. v1 shell + mic done (voice to text verified on Jay's phone Nov 18; Venice needs prepaid credits, errors show on You). Review screen verified on Jay's phone Nov 18 (route fn answers in ~3-6s; transcribe and sort run as separate lanes in queue.ts so words never wait on Gemma). Next: one-tap corrections on review, Today countdowns, onboarding + payday.
+2. v1 shell + mic done (voice to text verified on Jay's phone Nov 18; Venice needs prepaid credits, errors show on You). Review screen verified on Jay's phone Nov 18 (route fn answers in ~3-6s; transcribe and sort run as separate lanes in queue.ts so words never wait on Gemma). Jay (end of Nov 18): capture still feels slow and buggy and doesn't work how he wants; he has a list of revisions. Start next session by getting that list and fixing capture before new features.
 
 ## AI provider (decided Nov 18)
 Venice AI (api.venice.ai, OpenAI-compatible) for privacy. Only models marked **Private** on Venice, never "Anon".
