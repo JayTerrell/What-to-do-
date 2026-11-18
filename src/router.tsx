@@ -2,17 +2,20 @@ import { useEffect, useState, type AnchorHTMLAttributes } from 'react'
 
 // Tiny path router: history API, no dependency. Offline deep links work because the
 // service worker serves index.html for every navigation (navigateFallback).
-export type Route = '/' | '/week' | '/life' | '/mind' | '/you' | '/capture' | '/chat'
-const ROUTES: Route[] = ['/', '/week', '/life', '/mind', '/you', '/capture', '/chat']
+export type Route = '/' | '/week' | '/life' | '/mind' | '/you' | '/capture' | '/review' | '/chat'
+const ROUTES: Route[] = ['/', '/week', '/life', '/mind', '/you', '/capture', '/review', '/chat']
 
 const current = (): Route => {
   const p = window.location.pathname.replace(/\/+$/, '') || '/'
   return (ROUTES as string[]).includes(p) ? (p as Route) : '/'
 }
 
-export function navigate(to: Route) {
-  if (to === current()) return
-  window.history.pushState({ inApp: true }, '', to)
+/** `?id=` style parameter of the current URL, e.g. the capture on /review. */
+export const param = (name: string) => new URLSearchParams(window.location.search).get(name)
+
+export function navigate(to: Route, query = '') {
+  if (to === current() && !query) return
+  window.history.pushState({ inApp: true }, '', to + query)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 

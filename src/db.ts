@@ -12,13 +12,51 @@ const items = new Table({
 const captures = new Table({
   user_id: column.text,
   created_at: column.text,
-  status: column.text, // recorded -> transcribed -> filed
+  status: column.text, // recorded -> transcribed -> routed -> filed
   transcript: column.text,
+  proposal: column.text, // JSON Proposed[] from the route function, shown on the review screen
 })
 
-export const schema = new Schema({ items, captures })
+// Everything filed from the review screen (supabase/migrations/0003_entries.sql). See src/capture/kinds.ts.
+const entries = new Table(
+  {
+    user_id: column.text,
+    capture_id: column.text,
+    created_at: column.text,
+    kind: column.text,
+    title: column.text,
+    body: column.text,
+    parent: column.text,
+    due: column.text,
+    url: column.text,
+    done: column.integer,
+  },
+  { indexes: { kind: ['kind'] } },
+)
 
-export type Capture = { id: string; user_id: string; created_at: string; status: 'recorded' | 'transcribed' | 'filed'; transcript: string | null }
+export const schema = new Schema({ items, captures, entries })
+
+export type Capture = {
+  id: string
+  user_id: string
+  created_at: string
+  status: 'recorded' | 'transcribed' | 'routed' | 'filed'
+  transcript: string | null
+  proposal: string | null
+}
+
+export type Entry = {
+  id: string
+  capture_id: string | null
+  created_at: string
+  kind: import('./capture/kinds').Kind
+  title: string
+  body: string | null
+  parent: string | null
+  due: string | null
+  url: string | null
+  done: number
+}
 
 export const db = new PowerSyncDatabase({
   schema,

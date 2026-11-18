@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { addItem, db, ITEMS_QUERY, removeItem, toggleItem, type Capture, type Item } from '../db'
 import { signOut } from '../supabase'
+import { Link, navigate } from '../router'
 import { onTranscribeError, processQueue } from '../capture/queue'
 import { useSyncState } from '../useSyncState'
 
@@ -81,7 +82,7 @@ function Captures() {
   }, [])
   useEffect(() => {
     const ctrl = new AbortController()
-    db.watch('SELECT * FROM captures ORDER BY created_at DESC LIMIT 20', [], { onResult: (r) => setRows(r.rows?._array ?? []) }, { signal: ctrl.signal })
+    db.watch("SELECT * FROM captures WHERE status != 'filed' ORDER BY created_at DESC LIMIT 20", [], { onResult: (r) => setRows(r.rows?._array ?? []) }, { signal: ctrl.signal })
     return () => ctrl.abort()
   }, [])
   if (!rows.length) return null
@@ -92,8 +93,10 @@ function Captures() {
       <ul className="list">
         {rows.map((c) => (
           <li key={c.id} className="card capture-row">
-            <span className="muted small">{new Date(c.created_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-            <span>{c.transcript ?? 'Waiting to transcribe'}</span>
+            <Link to="/review" onClick={(e) => { e.preventDefault(); navigate('/review', `?id=${c.id}`) }}>
+              <span className="muted small">{new Date(c.created_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+              <span>{c.transcript ?? 'Waiting to transcribe'}</span>
+            </Link>
           </li>
         ))}
       </ul>

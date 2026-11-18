@@ -9,3 +9,6 @@ streams:
   my_captures:
     auto_subscribe: true
     query: SELECT * FROM captures WHERE user_id = auth.user_id()
+  my_entries:
+    auto_subscribe: true
+    query: SELECT * FROM entries WHERE user_id = auth.user_id()

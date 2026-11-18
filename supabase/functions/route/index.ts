@@ -1,0 +1,133 @@
+// Supabase Edge Function: route
+// Turns one transcript into a list of proposed items for the review screen.
+// Model: Gemma 4 31B on Venice (Private). Key: Supabase secret VENICE_API_KEY.
+
+const VENICE_URL = 'https://api.venice.ai/api/v1/chat/completions'
+const MODEL = 'google-gemma-4-31b-it'
+
+const KINDS = ['action', 'project', 'project_item', 'list_item', 'intention', 'thought', 'journal', 'vault'] as const
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+const RULES = `You file a person's spoken brain dump into a life organizer. Split the transcript into separate items. Return JSON only.
+
+Kinds:
+- action: one step that can be finished in one sitting ("I need to call NTTA"). parent = the life area it belongs to (e.g. Car, Apartment, Health, Money, Work, Family). due = date if one is said or clearly implied, else null.
+- project: something wanted with a finish line, bigger than one sitting ("I want to redo the kitchen"). title = the project name.
+- project_item: a step or thing to get for a project ("add a rug for the living room" -> parent "Refurnish apartment"). parent = project name.
+- list_item: something for a collection to draw from (books, films, music, places). parent = the list name, e.g. "Japanese jazz".
+- intention: a way they want to live, no checklist ("I want to get out more").
+- thought: anything else on their mind (observation, realization, frustration, idea).
+- journal: reflection on how their day went, or anything after "journal:".
+- vault: a link or piece of knowledge to save ("save this video"). url if one is said.
+
+Rules:
+- Reuse an existing parent name from the provided lists when it fits; otherwise make a short new one.
+- title: short, in their words, no trailing period. For thought: a one-line summary.
+- body: only for thought and journal. Their words, cleaned up faithfully: fix grammar, punctuation and capitalization, remove filler (um, like, you know), false starts and accidental repeats, split long rambles into paragraphs. Never summarize, shorten, reorder, add, soften or interpret. Keep slang and voice. Mark an unclear word as [?].
+- question: only when an item could reasonably be two kinds. Give the best guess as kind and set question to the two kinds, best guess first. At most 2 questions in total. Otherwise null.
+- Do not invent items that were not said. Empty transcript or no content -> no items.`
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['items'],
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['kind', 'title', 'body', 'parent', 'due', 'url', 'question'],
+        properties: {
+          kind: { type: 'string', enum: KINDS },
+          title: { type: 'string' },
+          body: { type: ['string', 'null'] },
+          parent: { type: ['string', 'null'] },
+          due: { type: ['string', 'null'], description: 'YYYY-MM-DD' },
+          url: { type: ['string', 'null'] },
+          question: { type: ['array', 'null'], items: { type: 'string', enum: KINDS } },
+        },
+      },
+    },
+  },
+}
+
+type Item = { kind: string; title: string; body: string | null; parent: string | null; due: string | null; url: string | null; question: string[] | null }
+
+function parse(content: string): Item[] {
+  const text = content.replace(/<think>[\s\S]*?<\/think>/g, '')
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  const data = JSON.parse(text.slice(start, end + 1))
+  const items = Array.isArray(data.items) ? data.items : []
+  let questions = 0
+  return items
+    .filter((i: Item) => KINDS.includes(i.kind as never) && typeof i.title === 'string' && i.title.trim())
+    .map((i: Item) => {
+      const q = Array.isArray(i.question) && i.question.length === 2 && questions < 2 ? i.question : null
+      if (q) questions++
+      return {
+        kind: i.kind,
+        title: i.title.trim(),
+        body: i.kind === 'thought' || i.kind === 'journal' ? (i.body ?? '').trim() || null : null,
+        parent: i.parent?.trim() || null,
+        due: /^\d{4}-\d{2}-\d{2}$/.test(i.due ?? '') ? i.due : null,
+        url: i.url?.trim() || null,
+        question: q,
+      }
+    })
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
+  const key = Deno.env.get('VENICE_API_KEY')
+  if (!key) return json({ error: 'VENICE_API_KEY is not set' }, 500)
+
+  const { transcript, today, parents } = await req.json().catch(() => ({}))
+  if (typeof transcript !== 'string') return json({ error: 'transcript required' }, 400)
+  if (!transcript.trim()) return json({ items: [] })
+
+  const context = `Today is ${today}.
+Existing areas: ${(parents?.areas ?? []).join(', ') || 'none'}
+Existing projects: ${(parents?.projects ?? []).join(', ') || 'none'}
+Existing lists: ${(parents?.lists ?? []).join(', ') || 'none'}
+
+Transcript:
+${transcript}`
+
+  const call = (structured: boolean) =>
+    fetch(VENICE_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL,
+        temperature: 0.2,
+        messages: [
+          { role: 'system', content: structured ? RULES : `${RULES}\n\nReply with JSON matching: ${JSON.stringify(SCHEMA)}` },
+          { role: 'user', content: context },
+        ],
+        ...(structured && { response_format: { type: 'json_schema', json_schema: { name: 'filing', strict: true, schema: SCHEMA } } }),
+        venice_parameters: { include_venice_system_prompt: false },
+      }),
+    })
+
+  // Structured output first; if Venice rejects the schema, ask for JSON in the prompt instead.
+  let res = await call(true)
+  if (res.status === 400) res = await call(false)
+  if (!res.ok) return json({ error: `Venice ${res.status}`, detail: (await res.text()).slice(0, 500) }, 502)
+
+  const data = await res.json()
+  try {
+    return json({ items: parse(String(data.choices?.[0]?.message?.content ?? '')), model: MODEL })
+  } catch {
+    return json({ error: 'Could not read the model reply' }, 502)
+  }
+})

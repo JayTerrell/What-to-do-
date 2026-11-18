@@ -3,6 +3,7 @@ import { db, type Capture } from '../db'
 import { back } from '../router'
 import { processQueue, saveCapture } from './queue'
 import { startRecording } from './recorder'
+import { Review } from './Review'
 
 type Phase = 'starting' | 'listening' | 'working' | 'saved' | 'blocked'
 const BARS = 8
@@ -60,6 +61,16 @@ export function CaptureScreen({ userId }: { userId: string }) {
   }
 
   const transcript = capture?.transcript
+
+  if (capture?.status === 'routed') {
+    return (
+      <div className="capture">
+        <div className="glow" aria-hidden="true" />
+        <header className="capture-top"><button className="back-link" onClick={() => back('/')}>← Today</button></header>
+        <Review capture={capture} userId={userId} />
+      </div>
+    )
+  }
 
   return (
     <div className="capture">

@@ -7,6 +7,7 @@ import { useRoute } from './router'
 import { Shell } from './shell/Shell'
 import { Chat, Life, Mind, Today, Week } from './screens/screens'
 import { CaptureScreen } from './capture/CaptureScreen'
+import { ReviewScreen } from './capture/ReviewScreen'
 import { startQueue } from './capture/queue'
 import { You } from './screens/You'
 
@@ -41,6 +42,7 @@ function Signed({ session }: { session: Session }) {
   const name = (meta.full_name || meta.name || '').split(' ')[0]
 
   if (route === '/capture') return <CaptureScreen userId={session.user.id} />
+  if (route === '/review') return <ReviewScreen userId={session.user.id} />
   if (route === '/chat') return <Chat />
   return (
     <Shell route={route}>
