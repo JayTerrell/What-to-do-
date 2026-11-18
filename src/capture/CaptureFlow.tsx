@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react'
+import { db, type Capture } from '../db'
+import { back } from '../router'
+import { confirmDelete } from '../shell/confirm'
+import { Recorder } from './Recorder'
+import { Review } from './Review'
+import { appendToCapture, deleteCapture, onTranscribeError, processQueue, setTranscript } from './queue'
+
+type Mode = 'words' | 'edit' | 'more' | 'review'
+
+/**
+ * After "That's everything": the words screen (Add more, Edit, Done), then "Here's what I got."
+ * Sorting starts in the background as soon as the words exist, so Done is usually instant.
+ */
+export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
+  const [capture, setCapture] = useState<Capture | null | undefined>(undefined)
+  const [mode, setMode] = useState<Mode>('words')
+  const [draft, setDraft] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [localError, setLocalError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    db.watch('SELECT * FROM captures WHERE id = ?', [id], { onResult: (r) => setCapture((r.rows?._array[0] as Capture) ?? null) }, { signal: ctrl.signal })
+    const off = onTranscribeError(setError)
+    processQueue()
+    return () => { ctrl.abort(); off() }
+  }, [id])
+
+  if (capture === undefined) return <div className="capture" />
+  if (capture === null) return <div className="capture"><div className="capture-body"><p className="ov">Deleted</p></div></div>
+
+  const cancel = async () => {
+    if (await confirmDelete('This message will be lost. Are you sure?')) {
+      await deleteCapture(id)
+      back('/')
+    }
+  }
+
+  if (mode === 'more') {
+    return (
+      <Recorder
+        onCancel={() => setMode('words')}
+        onFinish={async (r) => {
+          setMode('words')
+          setAdding(true)
+          setLocalError(null)
+          try {
+            await appendToCapture(id, r)
+          } catch (e) {
+            setLocalError((e as Error).message)
+          } finally {
+            setAdding(false)
+          }
+        }}
+      />
+    )
+  }
+
+  const words = capture.transcript?.trim()
+  const waiting = capture.status === 'recorded' || adding
+  const online = navigator.onLine
+  const shownError = localError ?? error
+
+  return (
+    <div className="capture">
+      <div className="glow" aria-hidden="true" />
+      <header className="capture-top">
+        {mode === 'edit'
+          ? <button className="back-link" onClick={() => setMode('words')}>Cancel</button>
+          : <button className="back-link" onClick={cancel}>Cancel</button>}
+      </header>
+
+      {mode === 'review' && capture.status === 'routed' ? (
+        <Review capture={capture} userId={userId} />
+      ) : mode === 'edit' ? (
+        <>
+          <div className="capture-body">
+            <textarea className="edit-words" value={draft} autoFocus onChange={(e) => setDraft(e.target.value)} aria-label="Your words" />
+          </div>
+          <footer className="capture-foot">
+            <button className="primary tall" onClick={async () => { await setTranscript(id, draft.trim()); setMode('words') }}>Save</button>
+          </footer>
+        </>
+      ) : (
+        <>
+          <div className="capture-body">
+            {waiting && <p className="ov">{online ? 'Transcribing' : 'Saved'}</p>}
+            {words && <p className="transcript">{words}</p>}
+            {words && !adding && mode === 'words' && (
+              <div className="word-actions">
+                <button className="pill" disabled={!online} onClick={() => setMode('more')}>Add more</button>
+                <button className="pill" onClick={() => { setDraft(words); setMode('edit') }}>Edit</button>
+              </div>
+            )}
+            {shownError && <p className="error small">{shownError}</p>}
+          </div>
+          <footer className="capture-foot">
+            {mode === 'review' && !shownError && online ? (
+              <button className="primary tall" disabled>Sorting</button>
+            ) : !words || !online || shownError ? (
+              // Can't sort right now: keep it on You and finish later.
+              <button className="primary tall" disabled={waiting && online && !shownError} onClick={() => back('/')}>Done</button>
+            ) : (
+              <button className="primary tall" disabled={adding} onClick={() => setMode('review')}>Done</button>
+            )}
+          </footer>
+        </>
+      )}
+    </div>
+  )
+}

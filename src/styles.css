@@ -144,7 +144,7 @@ input { font: inherit; }
 .vbar-1 { background: linear-gradient(#a8c7bd, #4a7f8f); }
 .vbar-2 { background: linear-gradient(#e8e2d4, #3f9e84); }
 .live { color: var(--text); letter-spacing: .16em; display: flex; align-items: center; gap: 8px; }
-.live:not(:empty)::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+.live.on::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
 .transcript { margin: 0; font: 300 22px/1.5 var(--display); white-space: pre-wrap; }
 .capture-foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 16px 20px calc(28px + env(safe-area-inset-bottom)); display: flex; justify-content: center; background: linear-gradient(rgba(12,16,19,0), var(--bg) 30%); }
 .capture-foot .primary { width: 100%; max-width: 600px; }
@@ -188,3 +188,38 @@ input { font: inherit; }
 .journal { display: flex; flex-direction: column; gap: 8px; }
 .journal p { margin: 0; font: 300 17px/1.55 var(--display); white-space: pre-wrap; }
 .capture-row a { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; width: 100%; }
+
+/* Record screen controls */
+.recorder { gap: 40px; }
+.meter { display: flex; align-items: center; gap: 18px; min-height: 76px; }
+.timer { margin-left: auto; font: 300 22px var(--display); font-variant-numeric: tabular-nums; color: var(--muted); }
+.rec-controls { display: flex; align-items: center; justify-content: center; gap: 28px; }
+.round { display: flex; align-items: center; justify-content: center; border-radius: 50%; padding: 0; flex: none; }
+.round.big { width: 84px; height: 84px; border: 0; background: var(--grad); color: #0b1113; box-shadow: 0 8px 24px rgba(47,127,184,.45); }
+.round.big.on { background: rgba(255,255,255,.1); color: var(--text); box-shadow: none; border: 1px solid rgba(143,211,232,.5); }
+.round.small { width: 52px; height: 52px; background: none; border: 1px solid rgba(255,255,255,.18); color: var(--text); }
+.round.small:disabled { opacity: .3; }
+.round.spacer { visibility: hidden; }
+
+/* Words screen */
+.word-actions { display: flex; gap: 8px; }
+.pill:disabled { opacity: .4; }
+.edit-words { width: 100%; min-height: 50vh; padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: var(--card); color: var(--text); font: 300 20px/1.5 var(--display); resize: vertical; }
+
+/* Confirm dialog */
+.scrim { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); background: rgba(5,8,10,.6); }
+.dialog { width: 100%; max-width: 420px; padding: 20px; border-radius: 20px; background: #1b262c; border: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 18px; }
+.dialog-text { margin: 0; font: 400 17px/1.4 var(--display); }
+.dialog-actions { display: flex; gap: 10px; }
+.dialog-actions button { flex: 1; }
+.danger { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--danger); color: #1b0f0d; font-weight: 700; font-size: 14px; }
+@media (min-width: 1024px) { .scrim { align-items: center; } }
+
+/* Delete buttons on rows */
+.row-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.row-head .x, .task .x { min-width: 32px; min-height: 32px; margin: -6px -8px -6px 0; font-size: 18px; opacity: .6; }
+.lchip { display: inline-flex; align-items: center; gap: 2px; }
+.lchip .x { min-width: 28px; min-height: 28px; margin: -6px -8px -6px 0; font-size: 16px; opacity: .6; }
+.list li.capture-row { flex-direction: row; align-items: flex-start; }
+.capture-row .x { margin: -6px -6px 0 0; }
+.primary:disabled { opacity: .4; }

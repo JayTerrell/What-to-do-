@@ -4,6 +4,22 @@ import { back, Link } from '../router'
 import { useDesktop } from '../shell/useMediaQuery'
 import { today } from '../shell/date'
 import { useQuery } from '../useQuery'
+import { confirmDelete } from '../shell/confirm'
+
+/** Delete one filed item after asking. */
+const remove = async (e: Entry) => {
+  if (await confirmDelete(`Delete "${e.title}"?`)) await db.execute('DELETE FROM entries WHERE id = ?', [e.id])
+}
+
+/** Delete a group (a project, area or list) and everything filed under it, after asking. */
+const removeGroup = async (label: string, n: number, where: string, params: unknown[]) => {
+  const what = n ? `"${label}" and ${n === 1 ? 'its 1 item' : `its ${n} items`}` : `"${label}"`
+  if (await confirmDelete(`Delete ${what}?`)) await db.execute(`DELETE FROM entries WHERE ${where}`, params)
+}
+
+const X = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button className="x" aria-label={`Delete ${label}`} onClick={onClick}>×</button>
+)
 
 const weekday = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -39,6 +55,7 @@ export function Today() {
                   <span className="dest">{[e.due && `due ${weekday(e.due)}`, e.parent].filter(Boolean).join(' · ')}</span>
                 )}
               </div>
+              <X label={e.title} onClick={() => remove(e)} />
             </div>
           ))}
         </Section>
@@ -77,7 +94,10 @@ export function Life() {
         <Section title="Projects">
           {projects.map((p) => (
             <div key={p.name} className="card proj">
-              <span className="rtitle">{p.name}</span>
+              <div className="row-head">
+                <span className="rtitle">{p.name}</span>
+                <X label={p.name} onClick={() => removeGroup(p.name, p.total, "(kind = 'project' AND title = ?) OR (kind = 'project_item' AND parent = ?)", [p.name, p.name])} />
+              </div>
               {p.total > 0 && (
                 <>
                   <span className="dest">{p.total - p.open} of {p.total} done</span>
@@ -90,7 +110,7 @@ export function Life() {
       )}
       {intentions.length > 0 && (
         <Section title="Intentions">
-          <div className="tiles">{intentions.map((i) => <div key={i.id} className="tile"><span className="tile-title">{i.title}</span></div>)}</div>
+          <div className="tiles">{intentions.map((i) => <div key={i.id} className="tile"><div className="row-head"><span className="tile-title">{i.title}</span><X label={i.title} onClick={() => remove(i)} /></div></div>)}</div>
         </Section>
       )}
       {areas.length > 0 && (
@@ -98,7 +118,10 @@ export function Life() {
           <div className="tiles">
             {areas.map((a) => (
               <div key={a.name} className="tile">
-                <span className="tile-title">{a.name}</span>
+                <div className="row-head">
+                  <span className="tile-title">{a.name}</span>
+                  <X label={a.name} onClick={() => removeGroup(a.name, a.total, "kind = 'action' AND parent = ?", [a.name])} />
+                </div>
                 <span className="tile-sub">{a.open ? `${plural(a.open, 'thing')} to do` : 'Nothing due'}</span>
               </div>
             ))}
@@ -107,7 +130,9 @@ export function Life() {
       )}
       {lists.length > 0 && (
         <Section title="Lists">
-          <div className="chips">{lists.map((l) => <span key={l.name} className="lchip">{l.name} · {l.total}</span>)}</div>
+          <div className="chips">{lists.map((l) => (
+            <span key={l.name} className="lchip">{l.name} · {l.total}<X label={l.name} onClick={() => removeGroup(l.name, l.total, "kind = 'list_item' AND parent = ?", [l.name])} /></span>
+          ))}</div>
         </Section>
       )}
     </div>
@@ -127,7 +152,7 @@ export function Mind() {
         <Section title="Journal · today">
           {journal.map((j) => (
             <div key={j.id} className="journal">
-              <span className="tag">{time(j.created_at)}</span>
+              <div className="row-head"><span className="tag">{time(j.created_at)}</span><X label="journal entry" onClick={() => remove(j)} /></div>
               <p>{j.body || j.title}</p>
             </div>
           ))}
@@ -138,7 +163,10 @@ export function Mind() {
           <h2 className="ov">Thoughts</h2>
           {thoughts.map((t) => (
             <div key={t.id} className="th">
-              <span className="tag" style={{ color: 'var(--sand)' }}>{new Date(t.created_at).toLocaleDateString('en-US', { weekday: 'short' })} {time(t.created_at)}</span>
+              <div className="row-head">
+                <span className="tag" style={{ color: 'var(--sand)' }}>{new Date(t.created_at).toLocaleDateString('en-US', { weekday: 'short' })} {time(t.created_at)}</span>
+                <X label={t.title} onClick={() => remove(t)} />
+              </div>
               <span className="th-title">{t.title}</span>
             </div>
           ))}
@@ -148,10 +176,14 @@ export function Mind() {
         <Section title="Vault">
           <div className="tiles three">
             {vault.map((v) => {
-              const inner = <span className="tile-title">{v.title}</span>
-              return v.url
-                ? <a key={v.id} className="tile" href={v.url} target="_blank" rel="noreferrer">{inner}</a>
-                : <div key={v.id} className="tile">{inner}</div>
+              return (
+                <div key={v.id} className="tile">
+                  <div className="row-head">
+                    {v.url ? <a className="tile-title" href={v.url} target="_blank" rel="noreferrer">{v.title}</a> : <span className="tile-title">{v.title}</span>}
+                    <X label={v.title} onClick={() => remove(v)} />
+                  </div>
+                </div>
+              )
             })}
           </div>
         </Section>

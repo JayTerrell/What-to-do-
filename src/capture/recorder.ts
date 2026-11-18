@@ -51,6 +51,8 @@ export async function startRecording() {
     levels,
     stop,
     cancel,
+    pause: () => rec.state === 'recording' && rec.pause(),
+    resume: () => rec.state === 'paused' && rec.resume(),
     get stopped() {
       return rec.state === 'inactive'
     },

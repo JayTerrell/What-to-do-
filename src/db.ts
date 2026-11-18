@@ -1,6 +1,6 @@
 import { PowerSyncDatabase, Schema, Table, column } from '@powersync/web'
 
-// Synced with Supabase table public.items (see supabase/migrations/0001_items.sql).
+// Foundations sync-test table (0001). No longer shown in the app; kept so its sync stream stays valid.
 const items = new Table({
   user_id: column.text,
   text: column.text,
@@ -63,18 +63,3 @@ export const db = new PowerSyncDatabase({
   database: { dbFilename: 'life-os.db' },
 })
 
-export type Item = { id: string; user_id: string; text: string; done: number; created_at: string }
-
-export const ITEMS_QUERY = 'SELECT * FROM items ORDER BY created_at DESC'
-
-export const addItem = (text: string, userId: string) =>
-  db.execute('INSERT INTO items (id, user_id, text, done, created_at) VALUES (uuid(), ?, ?, 0, ?)', [
-    userId,
-    text,
-    new Date().toISOString(),
-  ])
-
-export const toggleItem = (id: string, done: boolean) =>
-  db.execute('UPDATE items SET done = ? WHERE id = ?', [done ? 1 : 0, id])
-
-export const removeItem = (id: string) => db.execute('DELETE FROM items WHERE id = ?', [id])

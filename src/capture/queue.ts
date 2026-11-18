@@ -1,6 +1,6 @@
 import { db } from '../db'
 import { supabase } from '../supabase'
-import { getAudio, saveAudio } from './audioStore'
+import { deleteAudio, getAudio, saveAudio } from './audioStore'
 import type { Proposed } from './kinds'
 import type { Recording } from './recorder'
 
@@ -19,15 +19,42 @@ export async function saveCapture(userId: string, rec: Recording) {
 
 class Skip extends Error {}
 
+async function speechToText(blob: Blob, name: string) {
+  const form = new FormData()
+  form.append('file', blob, `${name}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
+  const { data, error } = await supabase.functions.invoke<{ text: string }>('transcribe', { body: form, timeout: 60_000 })
+  if (error || !data) throw new Error(await describe(error))
+  return data.text
+}
+
 async function transcribe(id: string) {
   const blob = await getAudio(id)
   if (!blob) throw new Skip() // recorded on another device; that device transcribes it
-  const form = new FormData()
-  form.append('file', blob, `${id}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
-  const { data, error } = await supabase.functions.invoke<{ text: string }>('transcribe', { body: form, timeout: 60_000 })
-  if (error || !data) throw new Error(await describe(error))
-  await db.execute("UPDATE captures SET transcript = ?, status = 'transcribed' WHERE id = ?", [data.text, id])
+  const text = await speechToText(blob, id)
+  await db.execute("UPDATE captures SET transcript = ?, status = 'transcribed' WHERE id = ? AND status = 'recorded'", [text, id])
   // Audio stays on the device for now; Journal (v1.5) uploads and keeps it.
+}
+
+/** "Add more": transcribe the new piece now and append it; sorting starts over on the full text. */
+export async function appendToCapture(id: string, rec: Recording) {
+  const n = Date.now()
+  await saveAudio(`${id}#${n}`, rec.blob)
+  const text = await speechToText(rec.blob, `${id}-${n}`)
+  const row = await db.getOptional<{ transcript: string | null }>('SELECT transcript FROM captures WHERE id = ?', [id])
+  const joined = [row?.transcript?.trim(), text.trim()].filter(Boolean).join(' ')
+  await setTranscript(id, joined)
+}
+
+/** Edit or extend the words: clears the old sort and queues a new one. */
+export async function setTranscript(id: string, text: string) {
+  await db.execute("UPDATE captures SET transcript = ?, proposal = NULL, status = 'transcribed' WHERE id = ?", [text, id])
+  processQueue()
+}
+
+/** Delete a capture everywhere, including its audio on this device. */
+export async function deleteCapture(id: string) {
+  await db.execute('DELETE FROM captures WHERE id = ?', [id])
+  await deleteAudio(id).catch(() => {})
 }
 
 // Ask Gemma to split a transcript into proposed items; the proposal waits on the capture for review.
@@ -49,7 +76,11 @@ async function route(id: string) {
     timeout: 90_000,
   })
   if (error || !data) throw new Error(await describe(error))
-  await db.execute("UPDATE captures SET proposal = ?, status = 'routed' WHERE id = ?", [JSON.stringify(data.items), id])
+  // Only keep the sort if the words did not change while Gemma was working.
+  await db.execute(
+    "UPDATE captures SET proposal = ?, status = 'routed' WHERE id = ? AND status = 'transcribed' AND IFNULL(transcript, '') = ?",
+    [JSON.stringify(data.items), id, row.transcript ?? ''],
+  )
 }
 
 // Turn a failed function call into one readable line (shown on You).

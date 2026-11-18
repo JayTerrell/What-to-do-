@@ -19,6 +19,12 @@ export function navigate(to: Route, query = '') {
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
+/** Swap the current screen without adding a back step (e.g. recorder -> words). */
+export function replace(to: Route, query = '') {
+  window.history.replaceState({ inApp: true }, '', to + query)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
 export function back(fallback: Route = '/') {
   if (window.history.state?.inApp) window.history.back()
   else navigate(fallback)

@@ -5,6 +5,7 @@ import { SupabaseConnector } from './connector'
 import { configured, signInWithGoogle, supabase } from './supabase'
 import { useRoute } from './router'
 import { Shell } from './shell/Shell'
+import { ConfirmHost } from './shell/confirm'
 import { Chat, Life, Mind, Today, Week } from './screens/screens'
 import { CaptureScreen } from './capture/CaptureScreen'
 import { ReviewScreen } from './capture/ReviewScreen'
@@ -33,7 +34,12 @@ export default function App() {
   if (!configured) return <Gate><p className="muted">Missing values in <code>.env</code>.</p></Gate>
   if (session === undefined) return <Gate />
   if (!session) return <SignIn />
-  return <Signed session={session} />
+  return (
+    <>
+      <Signed session={session} />
+      <ConfirmHost />
+    </>
+  )
 }
 
 function Signed({ session }: { session: Session }) {
@@ -50,7 +56,7 @@ function Signed({ session }: { session: Session }) {
       {route === '/week' && <Week />}
       {route === '/life' && <Life />}
       {route === '/mind' && <Mind />}
-      {route === '/you' && <You userId={session.user.id} email={session.user.email ?? ''} name={name} />}
+      {route === '/you' && <You email={session.user.email ?? ''} name={name} />}
     </Shell>
   )
 }
