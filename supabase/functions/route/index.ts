@@ -103,34 +103,51 @@ Existing lists: ${(parents?.lists ?? []).join(', ') || 'none'}
 Transcript:
 ${transcript}`
 
-  const call = (structured: boolean) =>
-    fetch(VENICE_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0.2,
-        messages: [
-          { role: 'system', content: structured ? RULES : `${RULES}\n\nReply with JSON matching: ${JSON.stringify(SCHEMA)}` },
-          { role: 'user', content: context },
-        ],
-        ...(structured && { response_format: { type: 'json_schema', json_schema: { name: 'filing', strict: true, schema: SCHEMA } } }),
-        // No thinking on the first try: filing is simple, and thinking made replies slow.
-        venice_parameters: structured
-          ? { include_venice_system_prompt: false, disable_thinking: true, strip_thinking_response: true }
-          : { include_venice_system_prompt: false },
-      }),
-    })
+  // Attempts, in order. Each is capped at 20s so the function always answers.
+  // Every attempt is logged with its status and time (Supabase > Edge Functions > route > Logs).
+  const ATTEMPTS = [
+    { name: 'structured, no thinking', structured: true, noThinking: true },
+    { name: 'structured', structured: true, noThinking: false },
+    { name: 'plain json, no thinking', structured: false, noThinking: true },
+  ]
+  const timing: { attempt: string; status: number | string; ms: number }[] = []
 
-  // Structured output first; if Venice rejects any of those settings, retry with a plain JSON prompt.
-  let res = await call(true)
-  if (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 402) res = await call(false)
-  if (!res.ok) return json({ error: `Venice ${res.status}`, detail: (await res.text()).slice(0, 500) }, 502)
-
-  const data = await res.json()
-  try {
-    return json({ items: parse(String(data.choices?.[0]?.message?.content ?? '')), model: MODEL })
-  } catch {
-    return json({ error: 'Could not read the model reply' }, 502)
+  for (const a of ATTEMPTS) {
+    const t0 = Date.now()
+    let status: number | string = 'error'
+    try {
+      const res = await fetch(VENICE_URL, {
+        method: 'POST',
+        signal: AbortSignal.timeout(20_000),
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: MODEL,
+          temperature: 0.2,
+          max_tokens: 1500,
+          messages: [
+            { role: 'system', content: a.structured ? RULES : `${RULES}\n\nReply with JSON matching: ${JSON.stringify(SCHEMA)}` },
+            { role: 'user', content: context },
+          ],
+          ...(a.structured && { response_format: { type: 'json_schema', json_schema: { name: 'filing', strict: true, schema: SCHEMA } } }),
+          venice_parameters: a.noThinking
+            ? { include_venice_system_prompt: false, disable_thinking: true, strip_thinking_response: true }
+            : { include_venice_system_prompt: false },
+        }),
+      })
+      status = res.status
+      const body = await res.text()
+      timing.push({ attempt: a.name, status, ms: Date.now() - t0 })
+      console.log(JSON.stringify({ attempt: a.name, status, ms: Date.now() - t0, detail: res.ok ? undefined : body.slice(0, 300) }))
+      // Out of credit or bad key: retrying with other settings won't help.
+      if (res.status === 401 || res.status === 402) return json({ error: `Venice ${res.status}`, detail: body.slice(0, 300), timing }, 502)
+      if (!res.ok) continue
+      const content = String(JSON.parse(body).choices?.[0]?.message?.content ?? '')
+      return json({ items: parse(content), model: MODEL, timing })
+    } catch (e) {
+      const why = (e as Error).name === 'TimeoutError' ? 'timeout' : (e as Error).message
+      timing.push({ attempt: a.name, status: why, ms: Date.now() - t0 })
+      console.log(JSON.stringify({ attempt: a.name, status: why, ms: Date.now() - t0 }))
+    }
   }
+  return json({ error: 'Gemma did not answer', detail: timing.map((t) => `${t.attempt}: ${t.status} in ${(t.ms / 1000).toFixed(1)}s`).join('; '), timing }, 502)
 })

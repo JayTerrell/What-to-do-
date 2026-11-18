@@ -4,7 +4,7 @@ import { back } from '../router'
 import { confirmDelete } from '../shell/confirm'
 import { Recorder } from './Recorder'
 import { Review } from './Review'
-import { appendToCapture, deleteCapture, onTranscribeError, processQueue, setTranscript } from './queue'
+import { appendToCapture, deleteCapture, setTranscript, sortNow, transcribeNow } from './queue'
 
 type Mode = 'words' | 'edit' | 'more' | 'review'
 
@@ -17,16 +17,28 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
   const [mode, setMode] = useState<Mode>('words')
   const [draft, setDraft] = useState('')
   const [adding, setAdding] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [localError, setLocalError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null) // this capture's own error only
+  const [attempt, setAttempt] = useState(0) // bumps on Try again
 
   useEffect(() => {
     const ctrl = new AbortController()
     db.watch('SELECT * FROM captures WHERE id = ?', [id], { onResult: (r) => setCapture((r.rows?._array[0] as Capture) ?? null) }, { signal: ctrl.signal })
-    const off = onTranscribeError(setError)
-    processQueue()
-    return () => { ctrl.abort(); off() }
+    return () => ctrl.abort()
   }, [id])
+
+  // Drive this capture forward the moment it needs a step: words first, then sorting.
+  // These run on their own, never behind older captures.
+  const status = capture?.status
+  const transcript = capture?.transcript
+  useEffect(() => {
+    if (!navigator.onLine) return
+    let live = true
+    const fail = (step: string) => (e: unknown) => live && setError(`${step}: ${(e as Error).message}`)
+    setError(null)
+    if (status === 'recorded') transcribeNow(id).catch(fail('Transcribing'))
+    if (status === 'transcribed') sortNow(id).catch(fail('Sorting'))
+    return () => { live = false }
+  }, [id, status, transcript, attempt])
 
   if (capture === undefined) return <div className="capture" />
   if (capture === null) return <div className="capture"><div className="capture-body"><p className="ov">Deleted</p></div></div>
@@ -45,11 +57,11 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
         onFinish={async (r) => {
           setMode('words')
           setAdding(true)
-          setLocalError(null)
+          setError(null)
           try {
             await appendToCapture(id, r)
           } catch (e) {
-            setLocalError((e as Error).message)
+            setError(`Transcribing: ${(e as Error).message}`)
           } finally {
             setAdding(false)
           }
@@ -61,7 +73,7 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
   const words = capture.transcript?.trim()
   const waiting = capture.status === 'recorded' || adding
   const online = navigator.onLine
-  const shownError = localError ?? error
+  const shownError = error
 
   return (
     <div className="capture">
@@ -94,7 +106,12 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
                 <button className="pill" onClick={() => { setDraft(words); setMode('edit') }}>Edit</button>
               </div>
             )}
-            {shownError && <p className="error small">{shownError}</p>}
+            {shownError && (
+              <>
+                <p className="error small">{shownError}</p>
+                <button className="pill" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+              </>
+            )}
           </div>
           <footer className="capture-foot">
             {mode === 'review' && !shownError && online ? (

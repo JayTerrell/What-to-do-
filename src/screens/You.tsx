@@ -3,7 +3,7 @@ import { db, type Capture } from '../db'
 import { signOut } from '../supabase'
 import { Link, navigate } from '../router'
 import { confirmDelete } from '../shell/confirm'
-import { deleteCapture, onTranscribeError, processQueue } from '../capture/queue'
+import { deleteCapture, onQueueError, processQueue } from '../capture/queue'
 import { useQuery } from '../useQuery'
 
 export function You({ email, name }: { email: string; name: string }) {
@@ -35,7 +35,7 @@ function Captures() {
   const rows = useQuery<Capture>("SELECT * FROM captures WHERE status != 'filed' ORDER BY created_at DESC")
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    const off = onTranscribeError(setError)
+    const off = onQueueError(setError)
     processQueue() // retry waiting captures whenever this list is opened
     return () => { off() }
   }, [])

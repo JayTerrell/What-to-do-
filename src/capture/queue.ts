@@ -48,7 +48,7 @@ export async function appendToCapture(id: string, rec: Recording) {
 /** Edit or extend the words: clears the old sort and queues a new one. */
 export async function setTranscript(id: string, text: string) {
   await db.execute("UPDATE captures SET transcript = ?, proposal = NULL, status = 'transcribed' WHERE id = ?", [text, id])
-  processQueue()
+  // The words screen starts the new sort; it watches this capture.
 }
 
 /** Delete a capture everywhere, including its audio on this device. */
@@ -73,7 +73,7 @@ async function route(id: string) {
   const today = new Date().toLocaleDateString('en-CA') + ' (' + new Date().toLocaleDateString('en-US', { weekday: 'long' }) + ')'
   const { data, error } = await supabase.functions.invoke<{ items: Proposed[] }>('route', {
     body: { transcript: row.transcript ?? '', today, parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists } },
-    timeout: 90_000,
+    timeout: 75_000, // the function itself gives up after 3 x 20s
   })
   if (error || !data) throw new Error(await describe(error))
   // Only keep the sort if the words did not change while Gemma was working.
@@ -118,68 +118,87 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
   })
 }
 
-// Errors per step, shown on the capture screen and on You. Each clears on that step's next success.
-type Step = 'Transcribing' | 'Sorting'
-const errors: Record<Step, string | null> = { Transcribing: null, Sorting: null }
-const listeners = new Set<(e: string | null) => void>()
-const current = () =>
-  (Object.entries(errors) as [Step, string | null][]).filter(([, e]) => e).map(([k, e]) => `${k}: ${e}`).join(' · ') || null
-const setError = (step: Step, e: string | null) => {
-  errors[step] = e
-  listeners.forEach((l) => l(current()))
+// ---------------------------------------------------------------------------
+// Jobs. Every step is a per-capture job: the same capture is never processed twice at once,
+// and the capture on screen is handled immediately, never behind older captures.
+
+const inflight = new Map<string, Promise<void>>()
+const once = (key: string, fn: () => Promise<void>) => {
+  let p = inflight.get(key)
+  if (!p) {
+    p = fn().finally(() => inflight.delete(key))
+    inflight.set(key, p)
+  }
+  return p
 }
-export const onTranscribeError = (l: (e: string | null) => void) => {
+
+// Last background failure, for the line on You. Screens showing one capture use that capture's own error.
+let lastError: string | null = null
+const listeners = new Set<(e: string | null) => void>()
+const report = (e: string | null) => {
+  lastError = e
+  listeners.forEach((l) => l(e))
+}
+export const onQueueError = (l: (e: string | null) => void) => {
   listeners.add(l)
-  l(current())
+  l(lastError)
   return () => listeners.delete(l)
 }
 
 /**
- * A lane works through captures in one status, newest first, one at a time.
- * Calling it while busy queues one more pass, so a new capture is never left waiting for another trigger.
- * Transcribing and sorting are separate lanes: a slow or failing AI step never holds up the words.
+ * Sort one capture now (Gemma). Resolves when its proposal is saved.
+ * Keyed by the words too: after an edit, a new sort starts instead of joining the stale one.
  */
-function lane(name: Step, status: string, step: (id: string) => Promise<void>, after?: () => void) {
-  let running: Promise<void> | null = null
-  let again = false
-  return function run(): Promise<void> {
-    if (!navigator.onLine) return Promise.resolve()
-    if (running) {
-      again = true
-      return running
-    }
-    running = (async () => {
-      try {
-        do {
-          again = false
-          const rows = await db.getAll<{ id: string }>('SELECT id FROM captures WHERE status = ? ORDER BY created_at DESC', [status])
-          for (const r of rows) {
-            try {
-              await step(r.id)
-              setError(name, null)
-              after?.()
-            } catch (e) {
-              if (e instanceof Skip) continue
-              setError(name, (e as Error).message)
-              console.warn(`${name} failed, will retry`, e)
-              return
-            }
-          }
-        } while (again)
-      } finally {
-        running = null
-      }
-    })()
-    return running
-  }
+export async function sortNow(id: string) {
+  const row = await db.getOptional<{ transcript: string | null }>('SELECT transcript FROM captures WHERE id = ?', [id])
+  return once(`sort:${id}:${row?.transcript ?? ''}`, () => route(id))
 }
 
-const sortLane = lane('Sorting', 'transcribed', route)
-const transcribeLane = lane('Transcribing', 'recorded', transcribe, () => void sortLane())
+/** Transcribe one capture now, then sort it. */
+export const transcribeNow = (id: string) =>
+  once(`text:${id}`, async () => {
+    await transcribe(id)
+    void sortNow(id).catch(() => {}) // the screen shows its own sorting error
+  })
 
-/** Start both lanes. Safe to call often (app start, reconnect, after each capture, opening You). */
+/** Run `fn` over `ids`, at most `n` at a time. Returns the first error message, if any. */
+async function pool(ids: string[], n: number, fn: (id: string) => Promise<void>) {
+  let i = 0
+  let failed: string | null = null
+  const worker = async () => {
+    while (i < ids.length) {
+      const id = ids[i++]
+      try {
+        await fn(id)
+      } catch (e) {
+        if (!(e instanceof Skip)) failed ??= (e as Error).message
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: n }, worker))
+  return failed
+}
+
+let sweeping: Promise<void> | null = null
+
+/**
+ * Background sweep for leftovers (recorded offline, app closed mid-way). Two at a time, newest first.
+ * Safe to call often (app start, reconnect, opening You).
+ */
 export function processQueue() {
-  return Promise.all([transcribeLane(), sortLane()]).then(() => undefined)
+  if (!navigator.onLine) return Promise.resolve()
+  sweeping ??= (async () => {
+    try {
+      const ids = (status: string) =>
+        db.getAll<{ id: string }>('SELECT id FROM captures WHERE status = ? ORDER BY created_at DESC', [status]).then((r) => r.map((x) => x.id))
+      const t = await pool(await ids('recorded'), 2, (id) => once(`text:${id}`, () => transcribe(id)))
+      const s = await pool(await ids('transcribed'), 2, sortNow)
+      report(t ? `Transcribing: ${t}` : s ? `Sorting: ${s}` : null)
+    } finally {
+      sweeping = null
+    }
+  })()
+  return sweeping
 }
 
 export function startQueue() {
