@@ -139,10 +139,10 @@ input { font: inherit; }
 .capture-body { position: relative; flex: 1; display: flex; flex-direction: column; gap: 26px; padding: 30px 20px 160px; width: 100%; max-width: 640px; margin: 0 auto; }
 .listening { display: flex; align-items: center; gap: 18px; }
 .bars { display: flex; align-items: center; gap: 6px; height: 76px; }
-.bar { width: 6px; height: 100%; border-radius: 3px; transform-origin: bottom; transform: scaleY(.18); }
-.bar-0 { background: linear-gradient(#8fd3e8, #2f7fb8); }
-.bar-1 { background: linear-gradient(#a8c7bd, #4a7f8f); }
-.bar-2 { background: linear-gradient(#e8e2d4, #3f9e84); }
+.vbar { width: 6px; height: 100%; border-radius: 3px; transform-origin: bottom; transform: scaleY(.18); }
+.vbar-0 { background: linear-gradient(#8fd3e8, #2f7fb8); }
+.vbar-1 { background: linear-gradient(#a8c7bd, #4a7f8f); }
+.vbar-2 { background: linear-gradient(#e8e2d4, #3f9e84); }
 .live { color: var(--text); letter-spacing: .16em; display: flex; align-items: center; gap: 8px; }
 .live:not(:empty)::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
 .transcript { margin: 0; font: 300 22px/1.5 var(--display); white-space: pre-wrap; }

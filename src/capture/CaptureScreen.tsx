@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { db, type Capture } from '../db'
 import { back } from '../router'
-import { processQueue, saveCapture } from './queue'
+import { onTranscribeError, processQueue, saveCapture } from './queue'
 import { startRecording } from './recorder'
 import { Review } from './Review'
 
@@ -12,6 +12,8 @@ export function CaptureScreen({ userId }: { userId: string }) {
   const [phase, setPhase] = useState<Phase>('starting')
   const [id, setId] = useState<string | null>(null)
   const [capture, setCapture] = useState<Capture | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => { const off = onTranscribeError(setError); return () => { off() } }, [])
   const recRef = useRef<Awaited<ReturnType<typeof startRecording>> | null>(null)
   const bars = useRef<(HTMLSpanElement | null)[]>([])
 
@@ -54,10 +56,9 @@ export function CaptureScreen({ userId }: { userId: string }) {
     if (!rec) return
     setPhase('working')
     const recording = await rec.stop()
-    const newId = await saveCapture(userId, recording)
-    setId(newId)
-    await processQueue()
+    setId(await saveCapture(userId, recording))
     setPhase('saved')
+    processQueue() // the screen follows the capture row as it fills in
   }
 
   const transcript = capture?.transcript
@@ -86,7 +87,7 @@ export function CaptureScreen({ userId }: { userId: string }) {
           <div className="listening" aria-live="polite">
             <div className="bars" aria-hidden="true">
               {Array.from({ length: BARS }, (_, i) => (
-                <span key={i} className={`bar bar-${i % 3}`} ref={(el) => { bars.current[i] = el }} />
+                <span key={i} className={`vbar vbar-${i % 3}`} ref={(el) => { bars.current[i] = el }} />
               ))}
             </div>
             <span className="ov live">{phase === 'listening' ? 'Listening' : ''}</span>
@@ -96,9 +97,11 @@ export function CaptureScreen({ userId }: { userId: string }) {
         {phase === 'working' && <p className="ov">Transcribing</p>}
 
         {phase === 'saved' && (
-          transcript
-            ? <p className="transcript">{transcript}</p>
-            : <p className="ov">Saved</p>
+          <>
+            <p className="ov">{!capture || capture.status === 'recorded' ? (navigator.onLine ? 'Transcribing' : 'Saved') : 'Sorting'}</p>
+            {transcript && <p className="transcript">{transcript}</p>}
+            {error && <p className="error small">{error}</p>}
+          </>
         )}
       </div>
 

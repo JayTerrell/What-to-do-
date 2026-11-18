@@ -115,7 +115,8 @@ ${transcript}`
           { role: 'user', content: context },
         ],
         ...(structured && { response_format: { type: 'json_schema', json_schema: { name: 'filing', strict: true, schema: SCHEMA } } }),
-        venice_parameters: { include_venice_system_prompt: false },
+        // No thinking: filing is simple, and thinking made replies slow.
+        venice_parameters: { include_venice_system_prompt: false, disable_thinking: true, strip_thinking_response: true },
       }),
     })
 

@@ -13,6 +13,8 @@ export async function startRecording() {
   rec.start()
 
   const ctx = new AudioContext()
+  // Chrome can start the meter paused; resume so the bars follow the voice.
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   const analyser = ctx.createAnalyser()
   analyser.fftSize = 64
   ctx.createMediaStreamSource(stream).connect(analyser)

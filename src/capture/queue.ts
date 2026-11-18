@@ -24,7 +24,7 @@ async function transcribe(id: string) {
   if (!blob) throw new Skip() // recorded on another device; that device transcribes it
   const form = new FormData()
   form.append('file', blob, `${id}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
-  const { data, error } = await supabase.functions.invoke<{ text: string }>('transcribe', { body: form })
+  const { data, error } = await supabase.functions.invoke<{ text: string }>('transcribe', { body: form, timeout: 60_000 })
   if (error || !data) throw new Error(await describe(error))
   await db.execute("UPDATE captures SET transcript = ?, status = 'transcribed' WHERE id = ?", [data.text, id])
   // Audio stays on the device for now; Journal (v1.5) uploads and keeps it.
@@ -46,6 +46,7 @@ async function route(id: string) {
   const today = new Date().toLocaleDateString('en-CA') + ' (' + new Date().toLocaleDateString('en-US', { weekday: 'long' }) + ')'
   const { data, error } = await supabase.functions.invoke<{ items: Proposed[] }>('route', {
     body: { transcript: row.transcript ?? '', today, parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists } },
+    timeout: 90_000,
   })
   if (error || !data) throw new Error(await describe(error))
   await db.execute("UPDATE captures SET proposal = ?, status = 'routed' WHERE id = ?", [JSON.stringify(data.items), id])
@@ -94,26 +95,31 @@ export const onTranscribeError = (l: (e: string | null) => void) => {
 
 let running: Promise<void> | null = null
 
-/** Transcribe every capture still waiting. Safe to call often; runs one pass at a time. */
+/**
+ * Two passes so a slow AI step never holds up the words:
+ * 1. transcribe every recorded capture, 2. route every transcribed one.
+ * Safe to call often; one run at a time; stops a pass at the first failure and retries on the next trigger.
+ */
 export function processQueue() {
   if (!navigator.onLine) return Promise.resolve()
   running ??= (async () => {
     try {
-      const rows = await db.getAll<{ id: string; status: string }>(
-        "SELECT id, status FROM captures WHERE status IN ('recorded', 'transcribed') ORDER BY created_at",
-      )
-      for (const r of rows) {
-        try {
-          if (r.status === 'recorded') await transcribe(r.id)
-          await route(r.id)
-          setError(null)
-        } catch (e) {
-          if (e instanceof Skip) continue
-          setError((e as Error).message)
-          console.warn('Transcription failed, will retry', e)
-          break // likely offline or service down; try again on the next trigger
+      const pass = async (status: string, step: (id: string) => Promise<void>) => {
+        const rows = await db.getAll<{ id: string }>('SELECT id FROM captures WHERE status = ? ORDER BY created_at DESC', [status])
+        for (const r of rows) {
+          try {
+            await step(r.id)
+            setError(null)
+          } catch (e) {
+            if (e instanceof Skip) continue
+            setError((e as Error).message)
+            console.warn(`Capture ${status} step failed, will retry`, e)
+            return
+          }
         }
       }
+      await pass('recorded', transcribe)
+      await pass('transcribed', route)
     } finally {
       running = null
     }
