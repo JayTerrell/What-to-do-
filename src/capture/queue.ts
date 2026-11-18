@@ -22,9 +22,36 @@ async function transcribe(id: string) {
   const form = new FormData()
   form.append('file', blob, `${id}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
   const { data, error } = await supabase.functions.invoke<{ text: string }>('transcribe', { body: form })
-  if (error || !data) throw error ?? new Error('No transcript')
+  if (error || !data) throw new Error(await describe(error))
   await db.execute("UPDATE captures SET transcript = ?, status = 'transcribed' WHERE id = ?", [data.text, id])
   // Audio stays on the device for now; Journal (v1.5) uploads and keeps it.
+}
+
+// Turn a failed function call into one readable line (shown on You).
+async function describe(error: unknown) {
+  const ctx = (error as { context?: Response })?.context
+  if (ctx && typeof ctx.json === 'function') {
+    try {
+      const body = await ctx.json()
+      return [body.error, body.detail].filter(Boolean).join(': ') || `HTTP ${ctx.status}`
+    } catch {
+      return `HTTP ${ctx.status}`
+    }
+  }
+  return (error as Error)?.message ?? 'No transcript'
+}
+
+// Last transcription error, for the Captures list. Cleared on the next success.
+let lastError: string | null = null
+const listeners = new Set<(e: string | null) => void>()
+const setError = (e: string | null) => {
+  lastError = e
+  listeners.forEach((l) => l(e))
+}
+export const onTranscribeError = (l: (e: string | null) => void) => {
+  listeners.add(l)
+  l(lastError)
+  return () => listeners.delete(l)
 }
 
 let running: Promise<void> | null = null
@@ -40,7 +67,9 @@ export function processQueue() {
       for (const r of rows) {
         try {
           await transcribe(r.id)
+          setError(null)
         } catch (e) {
+          setError((e as Error).message)
           console.warn('Transcription failed, will retry', e)
           break // likely offline or service down; try again on the next trigger
         }

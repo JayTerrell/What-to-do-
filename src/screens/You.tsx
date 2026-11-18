@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { addItem, db, ITEMS_QUERY, removeItem, toggleItem, type Capture, type Item } from '../db'
 import { signOut } from '../supabase'
+import { onTranscribeError, processQueue } from '../capture/queue'
 import { useSyncState } from '../useSyncState'
 
 export function You({ userId, email, name }: { userId: string; email: string; name: string }) {
@@ -72,6 +73,12 @@ function SyncCheck({ userId }: { userId: string }) {
 // Raw captures until the review screen files them into Today, Life and Mind.
 function Captures() {
   const [rows, setRows] = useState<Capture[]>([])
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    const off = onTranscribeError(setError)
+    processQueue() // retry waiting captures whenever this list is opened
+    return () => { off() }
+  }, [])
   useEffect(() => {
     const ctrl = new AbortController()
     db.watch('SELECT * FROM captures ORDER BY created_at DESC LIMIT 20', [], { onResult: (r) => setRows(r.rows?._array ?? []) }, { signal: ctrl.signal })
@@ -81,6 +88,7 @@ function Captures() {
   return (
     <section className="section">
       <h2 className="ov">Captures</h2>
+      {error && <p className="error small">Transcription problem: {error}</p>}
       <ul className="list">
         {rows.map((c) => (
           <li key={c.id} className="card capture-row">
