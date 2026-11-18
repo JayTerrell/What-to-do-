@@ -107,7 +107,12 @@ export function CaptureScreen({ userId }: { userId: string }) {
 
       <footer className="capture-foot">
         {phase === 'listening' && <button className="primary tall" onClick={finish}>That's everything</button>}
-        {phase === 'saved' && <button className="primary tall" onClick={() => back('/')}>Done</button>}
+        {phase === 'saved' && (
+          // While sorting, the review opens on its own. Done only when it can't arrive now (offline or an error).
+          error || !navigator.onLine
+            ? <button className="primary tall" onClick={() => back('/')}>Done</button>
+            : <button className="primary tall" disabled>{capture?.transcript ? 'Sorting' : 'Transcribing'}</button>
+        )}
       </footer>
     </div>
   )
