@@ -7,6 +7,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Send cookies with the manifest request so install also works on Vercel's protected preview URLs.
+      useCredentials: true,
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Life OS',
