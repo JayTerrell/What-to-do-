@@ -112,12 +112,13 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       <main className="p-content">{children}</main>
       <nav aria-label="Main" className="p-nav">
         <div className="p-nav-bar">
-          {TABS.filter((t) => !t.desktopOnly).map((t) => (
+          {/* Mic in the middle: the far right is where thumbs expect the last tab (You). */}
+          {TABS.filter((t) => !t.desktopOnly).flatMap((t, i) => [
+            i === 2 && <Link key="mic" to="/capture" className="p-mic" aria-label="Capture"><IconMic /></Link>,
             <Link key={t.to} to={t.to} className="navi" aria-current={route === t.to ? 'page' : undefined}>
               <t.icon />{t.label}
-            </Link>
-          ))}
-          <Link to="/capture" className="p-mic" aria-label="Capture"><IconMic /></Link>
+            </Link>,
+          ])}
         </div>
       </nav>
     </div>
