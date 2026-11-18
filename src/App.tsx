@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { addItem, db, ITEMS_QUERY, removeItem, toggleItem, type Item } from './db'
+import { db } from './db'
 import { SupabaseConnector } from './connector'
-import { configured, signInWithGoogle, signOut, supabase } from './supabase'
-import { useSyncState } from './useSyncState'
-import './App.css'
+import { configured, signInWithGoogle, supabase } from './supabase'
+import { useRoute } from './router'
+import { Shell } from './shell/Shell'
+import { Capture, Chat, Life, Mind, Today, Week } from './screens/screens'
+import { You } from './screens/You'
 
 const connector = new SupabaseConnector()
-
-const LABELS = {
-  synced: 'Synced',
-  syncing: 'Syncing…',
-  offline: 'Offline. Everything still works and will sync later.',
-} as const
 
 export default function App() {
   // undefined = still reading the saved session from this device
@@ -26,32 +22,49 @@ export default function App() {
 
   const userId = session?.user.id
   useEffect(() => {
-    if (!userId) return
-    db.connect(connector)
+    if (userId) db.connect(connector)
   }, [userId])
 
-  if (!configured) return <Shell><p className="sub">Missing values in <code>.env</code>. Copy <code>.env.example</code> to <code>.env</code> and fill all three.</p></Shell>
-  if (session === undefined) return <Shell />
+  if (!configured) return <Gate><p className="muted">Missing values in <code>.env</code>.</p></Gate>
+  if (session === undefined) return <Gate />
   if (!session) return <SignIn />
-  return <Items userId={session.user.id} email={session.user.email ?? ''} />
+  return <Signed session={session} />
 }
 
-function Shell({ children }: { children?: React.ReactNode }) {
+function Signed({ session }: { session: Session }) {
+  const route = useRoute()
+  const meta = session.user.user_metadata as { full_name?: string; name?: string }
+  const name = (meta.full_name || meta.name || '').split(' ')[0]
+
+  if (route === '/capture') return <Capture />
+  if (route === '/chat') return <Chat />
   return (
-    <main>
-      <header><h1>Life OS</h1></header>
+    <Shell route={route}>
+      {route === '/' && <Today />}
+      {route === '/week' && <Week />}
+      {route === '/life' && <Life />}
+      {route === '/mind' && <Mind />}
+      {route === '/you' && <You userId={session.user.id} email={session.user.email ?? ''} name={name} />}
+    </Shell>
+  )
+}
+
+function Gate({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="gate">
+      <div className="glow" aria-hidden="true" />
+      <div className="logo big"><span className="logo-mark" aria-hidden="true" /><span>Life OS</span></div>
       {children}
-    </main>
+    </div>
   )
 }
 
 function SignIn() {
   const [error, setError] = useState('')
   return (
-    <Shell>
-      <p className="sub">Your life, planned and remembered.</p>
+    <Gate>
       <button
-        className="google"
+        className="primary wide"
         onClick={async () => {
           setError('')
           if (!navigator.onLine) return setError('You need a connection to sign in the first time.')
@@ -62,68 +75,6 @@ function SignIn() {
         Continue with Google
       </button>
       {error && <p className="error" role="alert">{error}</p>}
-    </Shell>
-  )
-}
-
-function Items({ userId, email }: { userId: string; email: string }) {
-  const { state: sync, error: syncError } = useSyncState()
-  const [items, setItems] = useState<Item[]>([])
-  const [text, setText] = useState('')
-
-  // Live query: re-runs on local writes and on changes synced down from the server.
-  useEffect(() => {
-    const ctrl = new AbortController()
-    db.watch(ITEMS_QUERY, [], { onResult: (r) => setItems(r.rows?._array ?? []) }, { signal: ctrl.signal })
-    return () => ctrl.abort()
-  }, [])
-
-  return (
-    <main>
-      <header>
-        <h1>Life OS</h1>
-        <span className={`dot ${sync}`} role="status" aria-label={LABELS[sync]} title={LABELS[sync]} />
-      </header>
-      <p className="sub">{LABELS[sync]}</p>
-      {syncError && <p className="error">Sync problem: {syncError}</p>}
-
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault()
-          if (!text.trim()) return
-          await addItem(text.trim(), userId)
-          setText('')
-        }}
-      >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a test item" aria-label="Add a test item" />
-        <button type="submit">Add</button>
-      </form>
-
-      <ul>
-        {items.map((i) => (
-          <li key={i.id}>
-            <label>
-              <input type="checkbox" checked={!!i.done} onChange={(e) => toggleItem(i.id, e.target.checked)} />
-              <span className={i.done ? 'done' : ''}>{i.text}</span>
-            </label>
-            <button className="x" aria-label={`Delete ${i.text}`} onClick={() => removeItem(i.id)}>×</button>
-          </li>
-        ))}
-        {items.length === 0 && <li className="empty">Nothing yet. Add one here, then check it shows up in Supabase.</li>}
-      </ul>
-
-      <footer>
-        <span>{email}</span>
-        <button
-          className="link"
-          onClick={async () => {
-            await db.disconnectAndClear()
-            await signOut()
-          }}
-        >
-          Sign out
-        </button>
-      </footer>
-    </main>
+    </Gate>
   )
 }

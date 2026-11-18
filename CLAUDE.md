@@ -30,7 +30,10 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 ## Current state of the code
 - `src/db.ts`: PowerSync database, synced `items` test table (matches `supabase/migrations/0001_items.sql`).
 - `src/supabase.ts`, `src/connector.ts`: Supabase client, Google sign-in, PowerSync connector (fetchCredentials, uploadData).
-- `src/App.tsx`: Google sign-in screen, then the test list with live query + status dot (synced / syncing / offline).
+- `src/App.tsx`: auth gate (Google sign-in) then routes. `src/router.tsx`: tiny history router (/, /week, /life, /mind, /you, /capture, /chat).
+- `src/shell/`: app shell from the boards. Phone: top logo + sync dot + Chat pill, bottom pill nav with mic. Desktop (>=1024px): sidebar with Capture ⌘K, Week tab, Chat ⌘J. One-time Chat hint.
+- `src/screens/`: Today/Week/Life/Mind are empty shells (sections appear when data exists). You holds the name, the Foundations sync-check list and Sign out. Capture and Chat are full-page with Back.
+- `src/styles.css`: design tokens + all styles. Fonts self-hosted via @fontsource (Sora, Manrope) so they work offline.
 - `powersync/sync-streams.yaml`: copy of the deployed sync streams (edition 3).
 - Accounts done: Supabase dev project, Google provider (Google app still in Testing; publish needs a real domain + privacy page), PowerSync instance.
 - `vite.config.ts`: PWA manifest, workbox precache incl. wasm, PowerSync worker/optimizeDeps settings.
@@ -39,7 +42,13 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 
 ## Next steps
 1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Installed on Jay's Android phone from the short URL. Separate prod Supabase/PowerSync later, before real data matters.
-2. v1: app shell (tabs + Chat pill), then port the Today, Life, Capture screens from docs/design into React, phone first, then the desktop layout.
+2. v1 shell done. Next: Capture (mic + review screen), then Today and Life with real tables from docs/design into React, phone first, then the desktop layout.
+
+## Design rules (Jay, Nov 18)
+"I want this to be as perfect as Linear's website or Apple Notes: simple purpose, simple architecture, simple design, simple implementation. Cut taglines, helper text and secondary labels. If a screen needs them to make sense, fix the layout. Every decision should elevate the user experience (UX), developer experience (DX) and agent experience (AX) at once, without breaking anything."
+
+Avoid, **unless it is in the design pack (docs/design)**: Lucide icons, pure white background, rainbow coloring, drop shadows, 3 feature cards in a row, emojis, liquid glass, em dashes, Inter/Geist/Space Grotesk, colored left stripe, fake testimonials, bento grids, terminal window, "It's not X, it's Y", checkmark bullets, 3 pricing tiers, no real product demos, soft corner radius, purple and black, skeleton loaders, radial orbs, dot grids, sparkle icons, animated arrows, missing TOS, missing privacy policy, hover animations, neon colors, basic pastel colors.
+In practice: the boards are the spec. Copy what they show; add nothing decorative or explanatory they don't. Empty sections are hidden, not explained.
 
 ## Working style
 Jay values organization and productivity. Keep replies short, plain words, no jargon. Ask before irreversible or account-level actions. Check designs against the boards before building a screen.
