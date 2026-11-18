@@ -5,7 +5,9 @@ import { SupabaseConnector } from './connector'
 import { configured, signInWithGoogle, supabase } from './supabase'
 import { useRoute } from './router'
 import { Shell } from './shell/Shell'
-import { Capture, Chat, Life, Mind, Today, Week } from './screens/screens'
+import { Chat, Life, Mind, Today, Week } from './screens/screens'
+import { CaptureScreen } from './capture/CaptureScreen'
+import { startQueue } from './capture/queue'
 import { You } from './screens/You'
 
 const connector = new SupabaseConnector()
@@ -22,7 +24,9 @@ export default function App() {
 
   const userId = session?.user.id
   useEffect(() => {
-    if (userId) db.connect(connector)
+    if (!userId) return
+    db.connect(connector)
+    return startQueue() // transcribe any captures saved while offline
   }, [userId])
 
   if (!configured) return <Gate><p className="muted">Missing values in <code>.env</code>.</p></Gate>
@@ -36,7 +40,7 @@ function Signed({ session }: { session: Session }) {
   const meta = session.user.user_metadata as { full_name?: string; name?: string }
   const name = (meta.full_name || meta.name || '').split(' ')[0]
 
-  if (route === '/capture') return <Capture />
+  if (route === '/capture') return <CaptureScreen userId={session.user.id} />
   if (route === '/chat') return <Chat />
   return (
     <Shell route={route}>

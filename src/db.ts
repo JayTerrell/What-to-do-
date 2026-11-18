@@ -8,7 +8,17 @@ const items = new Table({
   created_at: column.text,
 })
 
-export const schema = new Schema({ items })
+// Mic captures (supabase/migrations/0002_captures.sql). Audio stays on the device (src/capture/audioStore.ts).
+const captures = new Table({
+  user_id: column.text,
+  created_at: column.text,
+  status: column.text, // recorded -> transcribed -> filed
+  transcript: column.text,
+})
+
+export const schema = new Schema({ items, captures })
+
+export type Capture = { id: string; user_id: string; created_at: string; status: 'recorded' | 'transcribed' | 'filed'; transcript: string | null }
 
 export const db = new PowerSyncDatabase({
   schema,

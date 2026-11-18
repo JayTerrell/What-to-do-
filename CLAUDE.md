@@ -34,6 +34,8 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 - `src/shell/`: app shell from the boards. Phone: top logo + sync dot + Chat pill, bottom pill nav with mic. Desktop (>=1024px): sidebar with Capture ⌘K, Week tab, Chat ⌘J. One-time Chat hint.
 - `src/screens/`: Today/Week/Life/Mind are empty shells (sections appear when data exists). You holds the name, the Foundations sync-check list and Sign out. Capture and Chat are full-page with Back.
 - `src/styles.css`: design tokens + all styles. Fonts self-hosted via @fontsource (Sora, Manrope) so they work offline.
+- `src/capture/`: mic recording (MediaRecorder + live level bars), audio kept on device in IndexedDB, `captures` row saved locally first, queue transcribes via edge function `transcribe` when online (on start, on reconnect, after each capture). You lists recent captures. Review/filing with Gemma is next.
+- `supabase/functions/transcribe`: deployed by Jay via dashboard editor; `VENICE_API_KEY` secret set.
 - `powersync/sync-streams.yaml`: copy of the deployed sync streams (edition 3).
 - Accounts done: Supabase dev project, Google provider (Google app still in Testing; publish needs a real domain + privacy page), PowerSync instance.
 - `vite.config.ts`: PWA manifest, workbox precache incl. wasm, PowerSync worker/optimizeDeps settings.
@@ -42,7 +44,7 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 
 ## Next steps
 1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Installed on Jay's Android phone from the short URL. Separate prod Supabase/PowerSync later, before real data matters.
-2. v1 shell done. Next: Capture (mic + review screen), then Today and Life with real tables from docs/design into React, phone first, then the desktop layout.
+2. v1 shell + mic done. Next: review screen (Gemma routes a transcript into items), then Today and Life with real tables.
 
 ## AI provider (decided Nov 18)
 Venice AI (api.venice.ai, OpenAI-compatible) for privacy. Only models marked **Private** on Venice, never "Anon".

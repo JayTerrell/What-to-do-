@@ -49,12 +49,6 @@ export function Overlay({ label, children }: { label: string; children: ReactNod
   )
 }
 
-export function Capture() {
-  return (
-    <Overlay label="Capture">{null}</Overlay>
-  )
-}
-
 export function Chat() {
   return (
     <Overlay label="Chat">

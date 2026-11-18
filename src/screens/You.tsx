@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addItem, db, ITEMS_QUERY, removeItem, toggleItem, type Item } from '../db'
+import { addItem, db, ITEMS_QUERY, removeItem, toggleItem, type Capture, type Item } from '../db'
 import { signOut } from '../supabase'
 import { useSyncState } from '../useSyncState'
 
@@ -11,6 +11,7 @@ export function You({ userId, email, name }: { userId: string; email: string; na
         {name && <span className="you-name">{name}</span>}
         <span className="muted">{email}</span>
       </div>
+      <Captures />
       <SyncCheck userId={userId} />
       <button
         className="ghost signout"
@@ -61,6 +62,30 @@ function SyncCheck({ userId }: { userId: string }) {
               <span className={i.done ? 'done' : ''}>{i.text}</span>
             </label>
             <button className="x" aria-label={`Delete ${i.text}`} onClick={() => removeItem(i.id)}>×</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// Raw captures until the review screen files them into Today, Life and Mind.
+function Captures() {
+  const [rows, setRows] = useState<Capture[]>([])
+  useEffect(() => {
+    const ctrl = new AbortController()
+    db.watch('SELECT * FROM captures ORDER BY created_at DESC LIMIT 20', [], { onResult: (r) => setRows(r.rows?._array ?? []) }, { signal: ctrl.signal })
+    return () => ctrl.abort()
+  }, [])
+  if (!rows.length) return null
+  return (
+    <section className="section">
+      <h2 className="ov">Captures</h2>
+      <ul className="list">
+        {rows.map((c) => (
+          <li key={c.id} className="card capture-row">
+            <span className="muted small">{new Date(c.created_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+            <span>{c.transcript ?? 'Waiting to transcribe'}</span>
           </li>
         ))}
       </ul>
