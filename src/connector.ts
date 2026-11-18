@@ -1,5 +1,5 @@
 import { UpdateType, type AbstractPowerSyncDatabase, type PowerSyncBackendConnector } from '@powersync/web'
-import { supabase } from './supabase'
+import { powersyncUrl, supabase } from './supabase'
 
 // Postgres error codes that will never succeed on retry (bad data, RLS refusal).
 // Those writes are dropped so one bad row can't block the whole upload queue.
@@ -10,7 +10,7 @@ export class SupabaseConnector implements PowerSyncBackendConnector {
     const { data, error } = await supabase.auth.getSession()
     if (error || !data.session) return null
     return {
-      endpoint: import.meta.env.VITE_POWERSYNC_URL as string,
+      endpoint: powersyncUrl,
       token: data.session.access_token,
     }
   }

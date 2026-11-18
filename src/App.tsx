@@ -67,7 +67,7 @@ function SignIn() {
 }
 
 function Items({ userId, email }: { userId: string; email: string }) {
-  const sync = useSyncState()
+  const { state: sync, error: syncError } = useSyncState()
   const [items, setItems] = useState<Item[]>([])
   const [text, setText] = useState('')
 
@@ -85,6 +85,7 @@ function Items({ userId, email }: { userId: string; email: string }) {
         <span className={`dot ${sync}`} role="status" aria-label={LABELS[sync]} title={LABELS[sync]} />
       </header>
       <p className="sub">{LABELS[sync]}</p>
+      {syncError && <p className="error">Sync problem: {syncError}</p>}
 
       <form
         onSubmit={async (e) => {

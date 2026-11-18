@@ -38,7 +38,7 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 - `.env.example` lists VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_POWERSYNC_URL. Jay creates these accounts; never ask for secret/service keys.
 
 ## Next steps
-1. Jay tests sign-in and two-way sync locally (Foundations done when it passes).
+1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Uploads to Supabase work; PowerSync download/connect still failing, debug via the on-screen "Sync problem" line.
 2. Port the Today, Life, Capture screens from docs/design into React, phone first, then the desktop layout.
 
 ## Working style
