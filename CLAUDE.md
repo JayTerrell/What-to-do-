@@ -44,6 +44,12 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Installed on Jay's Android phone from the short URL. Separate prod Supabase/PowerSync later, before real data matters.
 2. v1 shell done. Next: Capture (mic + review screen), then Today and Life with real tables from docs/design into React, phone first, then the desktop layout.
 
+## AI provider (decided Nov 18)
+Venice AI (api.venice.ai, OpenAI-compatible) for privacy. Only models marked **Private** on Venice, never "Anon".
+- Main AI: `google-gemma-4-31b-it` (Gemma 4 31B Instruct, $0.12 / $0.36 per 1M tokens in/out).
+- Speech to text: `stt-xai-v1` (xAI Speech to Text v1, $0.00003/s, word timestamps, language hint).
+- Key lives only in Supabase secret `VENICE_API_KEY`; the app calls Supabase Edge Functions (`supabase/functions/*`), never Venice directly. Jay deploys functions by pasting into the Supabase dashboard editor (no CLI).
+
 ## Design rules (Jay, Nov 18)
 "I want this to be as perfect as Linear's website or Apple Notes: simple purpose, simple architecture, simple design, simple implementation. Cut taglines, helper text and secondary labels. If a screen needs them to make sense, fix the layout. Every decision should elevate the user experience (UX), developer experience (DX) and agent experience (AX) at once, without breaking anything."
 
