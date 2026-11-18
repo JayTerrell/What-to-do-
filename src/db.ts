@@ -1,10 +1,12 @@
 import { PowerSyncDatabase, Schema, Table, column } from '@powersync/web'
 
-// Foundations: one local-only test table. Real tables arrive with the sync rules.
-const items = new Table(
-  { text: column.text, done: column.integer, created_at: column.text },
-  { localOnly: true },
-)
+// Synced with Supabase table public.items (see supabase/migrations/0001_items.sql).
+const items = new Table({
+  user_id: column.text,
+  text: column.text,
+  done: column.integer,
+  created_at: column.text,
+})
 
 export const schema = new Schema({ items })
 
@@ -13,13 +15,13 @@ export const db = new PowerSyncDatabase({
   database: { dbFilename: 'life-os.db' },
 })
 
-export type Item = { id: string; text: string; done: number; created_at: string }
+export type Item = { id: string; user_id: string; text: string; done: number; created_at: string }
 
-export const listItems = async (): Promise<Item[]> =>
-  db.getAll<Item>('SELECT * FROM items ORDER BY created_at DESC')
+export const ITEMS_QUERY = 'SELECT * FROM items ORDER BY created_at DESC'
 
-export const addItem = (text: string) =>
-  db.execute('INSERT INTO items (id, text, done, created_at) VALUES (uuid(), ?, 0, ?)', [
+export const addItem = (text: string, userId: string) =>
+  db.execute('INSERT INTO items (id, user_id, text, done, created_at) VALUES (uuid(), ?, ?, 0, ?)', [
+    userId,
     text,
     new Date().toISOString(),
   ])

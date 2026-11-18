@@ -28,18 +28,18 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 5. **Native:** Expo app with widgets, pinned countdown, lock screen capture; Chat actions behind confirm cards; cost model and pricing.
 
 ## Current state of the code
-- `src/db.ts`: PowerSync database, one local-only `items` test table (no sync yet).
-- `src/App.tsx`: test list + status dot (offline / on this device).
+- `src/db.ts`: PowerSync database, synced `items` test table (matches `supabase/migrations/0001_items.sql`).
+- `src/supabase.ts`, `src/connector.ts`: Supabase client, Google sign-in, PowerSync connector (fetchCredentials, uploadData).
+- `src/App.tsx`: Google sign-in screen, then the test list with live query + status dot (synced / syncing / offline).
+- `powersync/sync-streams.yaml`: copy of the deployed sync streams (edition 3).
+- Accounts done: Supabase dev project, Google provider (Google app still in Testing; publish needs a real domain + privacy page), PowerSync instance.
 - `vite.config.ts`: PWA manifest, workbox precache incl. wasm, PowerSync worker/optimizeDeps settings.
 - Verified: built app opens and works offline after reload (headless Chromium).
 - `.env.example` lists VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_POWERSYNC_URL. Jay creates these accounts; never ask for secret/service keys.
 
 ## Next steps
-1. Jay creates Supabase (dev) + Google provider + PowerSync instance, fills `.env`.
-2. Build Google sign-in screen (Supabase auth).
-3. Define real tables and PowerSync sync rules; add a SupabaseConnector (fetchCredentials, uploadData) so the test item syncs both ways. Remove `localOnly`.
-4. Offline status dot gains states: synced / syncing / offline.
-5. Port the Today, Life, Capture screens from docs/design into React, phone first, then the desktop layout.
+1. Jay tests sign-in and two-way sync locally (Foundations done when it passes).
+2. Port the Today, Life, Capture screens from docs/design into React, phone first, then the desktop layout.
 
 ## Working style
 Jay values organization and productivity. Keep replies short, plain words, no jargon. Ask before irreversible or account-level actions. Check designs against the boards before building a screen.
