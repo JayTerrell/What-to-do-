@@ -89,7 +89,7 @@ function Captures() {
   return (
     <section className="section">
       <h2 className="ov">Captures</h2>
-      {error && <p className="error small">Transcription problem: {error}</p>}
+      {error && <p className="error small">{error}</p>}
       <ul className="list">
         {rows.map((c) => (
           <li key={c.id} className="card capture-row">

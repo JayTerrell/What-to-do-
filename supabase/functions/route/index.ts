@@ -115,14 +115,16 @@ ${transcript}`
           { role: 'user', content: context },
         ],
         ...(structured && { response_format: { type: 'json_schema', json_schema: { name: 'filing', strict: true, schema: SCHEMA } } }),
-        // No thinking: filing is simple, and thinking made replies slow.
-        venice_parameters: { include_venice_system_prompt: false, disable_thinking: true, strip_thinking_response: true },
+        // No thinking on the first try: filing is simple, and thinking made replies slow.
+        venice_parameters: structured
+          ? { include_venice_system_prompt: false, disable_thinking: true, strip_thinking_response: true }
+          : { include_venice_system_prompt: false },
       }),
     })
 
-  // Structured output first; if Venice rejects the schema, ask for JSON in the prompt instead.
+  // Structured output first; if Venice rejects any of those settings, retry with a plain JSON prompt.
   let res = await call(true)
-  if (res.status === 400) res = await call(false)
+  if (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 402) res = await call(false)
   if (!res.ok) return json({ error: `Venice ${res.status}`, detail: (await res.text()).slice(0, 500) }, 502)
 
   const data = await res.json()

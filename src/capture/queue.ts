@@ -54,13 +54,20 @@ async function route(id: string) {
 
 // Turn a failed function call into one readable line (shown on You).
 async function describe(error: unknown) {
-  const ctx = (error as { context?: Response })?.context
+  const ctx = (error as { context?: Response | Error })?.context
+  // No reply at all: say why (timeout vs. network/crash) instead of a generic line.
+  if (ctx instanceof Error) {
+    return ctx.name === 'AbortError' || /abort|timeout/i.test(ctx.message)
+      ? 'No reply in time (the server function is too slow or stuck)'
+      : `No reply from the server function (${ctx.message})`
+  }
   if (ctx && typeof ctx.json === 'function') {
     try {
-      const body = await ctx.json()
-      return [body.error, body.detail].filter(Boolean).join(': ') || `HTTP ${ctx.status}`
+      const res = ctx as Response
+      const body = await res.json()
+      return [body.error, body.detail].filter(Boolean).join(': ') || `HTTP ${res.status}`
     } catch {
-      return `HTTP ${ctx.status}`
+      return `HTTP ${(ctx as Response).status}`
     }
   }
   return (error as Error)?.message ?? 'No transcript'
@@ -80,51 +87,68 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
   })
 }
 
-// Last transcription error, for the Captures list. Cleared on the next success.
-let lastError: string | null = null
+// Errors per step, shown on the capture screen and on You. Each clears on that step's next success.
+type Step = 'Transcribing' | 'Sorting'
+const errors: Record<Step, string | null> = { Transcribing: null, Sorting: null }
 const listeners = new Set<(e: string | null) => void>()
-const setError = (e: string | null) => {
-  lastError = e
-  listeners.forEach((l) => l(e))
+const current = () =>
+  (Object.entries(errors) as [Step, string | null][]).filter(([, e]) => e).map(([k, e]) => `${k}: ${e}`).join(' · ') || null
+const setError = (step: Step, e: string | null) => {
+  errors[step] = e
+  listeners.forEach((l) => l(current()))
 }
 export const onTranscribeError = (l: (e: string | null) => void) => {
   listeners.add(l)
-  l(lastError)
+  l(current())
   return () => listeners.delete(l)
 }
 
-let running: Promise<void> | null = null
-
 /**
- * Two passes so a slow AI step never holds up the words:
- * 1. transcribe every recorded capture, 2. route every transcribed one.
- * Safe to call often; one run at a time; stops a pass at the first failure and retries on the next trigger.
+ * A lane works through captures in one status, newest first, one at a time.
+ * Calling it while busy queues one more pass, so a new capture is never left waiting for another trigger.
+ * Transcribing and sorting are separate lanes: a slow or failing AI step never holds up the words.
  */
-export function processQueue() {
-  if (!navigator.onLine) return Promise.resolve()
-  running ??= (async () => {
-    try {
-      const pass = async (status: string, step: (id: string) => Promise<void>) => {
-        const rows = await db.getAll<{ id: string }>('SELECT id FROM captures WHERE status = ? ORDER BY created_at DESC', [status])
-        for (const r of rows) {
-          try {
-            await step(r.id)
-            setError(null)
-          } catch (e) {
-            if (e instanceof Skip) continue
-            setError((e as Error).message)
-            console.warn(`Capture ${status} step failed, will retry`, e)
-            return
-          }
-        }
-      }
-      await pass('recorded', transcribe)
-      await pass('transcribed', route)
-    } finally {
-      running = null
+function lane(name: Step, status: string, step: (id: string) => Promise<void>, after?: () => void) {
+  let running: Promise<void> | null = null
+  let again = false
+  return function run(): Promise<void> {
+    if (!navigator.onLine) return Promise.resolve()
+    if (running) {
+      again = true
+      return running
     }
-  })()
-  return running
+    running = (async () => {
+      try {
+        do {
+          again = false
+          const rows = await db.getAll<{ id: string }>('SELECT id FROM captures WHERE status = ? ORDER BY created_at DESC', [status])
+          for (const r of rows) {
+            try {
+              await step(r.id)
+              setError(name, null)
+              after?.()
+            } catch (e) {
+              if (e instanceof Skip) continue
+              setError(name, (e as Error).message)
+              console.warn(`${name} failed, will retry`, e)
+              return
+            }
+          }
+        } while (again)
+      } finally {
+        running = null
+      }
+    })()
+    return running
+  }
+}
+
+const sortLane = lane('Sorting', 'transcribed', route)
+const transcribeLane = lane('Transcribing', 'recorded', transcribe, () => void sortLane())
+
+/** Start both lanes. Safe to call often (app start, reconnect, after each capture, opening You). */
+export function processQueue() {
+  return Promise.all([transcribeLane(), sortLane()]).then(() => undefined)
 }
 
 export function startQueue() {
