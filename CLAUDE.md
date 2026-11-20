@@ -1,8 +1,8 @@
 # Life OS: project brief for Claude Code
 
 Owner: Jay Sephus (user #1, private-first). A voice-first "Jarvis"-style life management app and second brain. Codename "Life OS".
-Spec (source of truth): Claude Doc "Life OS — Product Spec v2" https://claude.ai/artifact/7a67rb3iKYXL6HFJtZB6Lr
-Design boards: https://claude.ai/artifact/HZcgFQvK533FjT46vQdxWd (local copies in docs/design/*.dc.html, open in a browser; phone boards 390x1000, web boards 1440x900).
+Spec (source of truth): `docs/spec/product-spec-v2.md` and `docs/spec/platform-brief.md` (Nov 20 copies, include Life Design). Original Claude Doc: https://claude.ai/artifact/7a67rb3iKYXL6HFJtZB6Lr
+Design boards: https://claude.ai/artifact/HZcgFQvK533FjT46vQdxWd (local copies in docs/design/*.dc.html, open in a browser; phone boards 390x1000, web boards 1440x900). The v4 bundle (Nov 20) adds Life Design boards: Life Design (from You), Describe your week, Your time map, Swap, Your redesigned week, plus web time map and swap; not yet copied locally.
 
 ## Product in one paragraph
 Spaces: Today, Life, Mind, You (profile). One mic captures everything; a review screen files each item. Life holds Actions, Areas, Projects, Intentions, Lists. Seasons follow the 12 Week Year (12 weeks + review week, 85% execution target). Mind holds the Vault, Journal and Thoughts (faithful cleanup only, mood per entry, descriptive patterns with evidence). Chat (the "Chat" pill top right of tabs) is conversational Q&A over Jay's own data with cited sources. Phone is default; desktop gets its own wide layout, not a stretched phone.
