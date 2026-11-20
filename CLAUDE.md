@@ -59,6 +59,7 @@ Venice AI (api.venice.ai, OpenAI-compatible) for privacy. Only models marked **P
 "I want this to be as perfect as Linear's website or Apple Notes: simple purpose, simple architecture, simple design, simple implementation. Cut taglines, helper text and secondary labels. If a screen needs them to make sense, fix the layout. Every decision should elevate the user experience (UX), developer experience (DX) and agent experience (AX) at once, without breaking anything."
 
 Avoid, **unless it is in the design pack (docs/design)**: Lucide icons, pure white background, rainbow coloring, drop shadows, 3 feature cards in a row, emojis, liquid glass, em dashes, Inter/Geist/Space Grotesk, colored left stripe, fake testimonials, bento grids, terminal window, "It's not X, it's Y", checkmark bullets, 3 pricing tiers, no real product demos, soft corner radius, purple and black, skeleton loaders, radial orbs, dot grids, sparkle icons, animated arrows, missing TOS, missing privacy policy, hover animations, neon colors, basic pastel colors.
+Deliberate exception: the phone nav keeps the mic in the middle (Today, Life, mic, Mind, You), even though the boards show it on the right.
 In practice: the boards are the spec. Copy what they show; add nothing decorative or explanatory they don't. Empty sections are hidden, not explained.
 
 ## Working style
