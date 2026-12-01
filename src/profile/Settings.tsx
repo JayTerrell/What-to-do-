@@ -6,6 +6,8 @@ import { CadenceFields, PayDateFields, payDateReady, payDateTitle, RhythmFields,
 import { CADENCES, nextPaydays, shortDate, type PaySchedule } from './payday'
 import { saveProfile, timeLabel, useProfile, workDaysLabel, DEFAULTS, type Profile } from './profile'
 import { disableReminders, enableReminders, pushSupported } from './reminders'
+import { labelWaiting } from '../vault/data'
+import { importNotion, readImport } from '../vault/importNotion'
 
 const Row = ({ label, value, onClick }: { label: string; value: string; onClick: () => void }) => (
   <button className="set-row" onClick={onClick}><span>{label}</span><span className="set-value">{value} <span aria-hidden="true">›</span></span></button>
@@ -20,6 +22,7 @@ export function Settings({ userId }: { userId: string }) {
 
   if (edit === 'rhythm') return <EditRhythm userId={userId} profile={p} />
   if (edit === 'payday') return <EditPayday userId={userId} profile={p} />
+  if (edit === 'shuffle') return <EditShuffle userId={userId} profile={p} />
 
   const today = new Date().toLocaleDateString('en-CA')
   const next = nextPaydays({ cadence: p.pay_cadence, next: p.pay_next, days: p.pay_days }, today, 1)[0]
@@ -50,6 +53,13 @@ export function Settings({ userId }: { userId: string }) {
           </div>
         </section>
         <Reminders userId={userId} profile={p} />
+        <section className="section">
+          <h2 className="ov">Mind</h2>
+          <div className="card set-group">
+            <Row label="Vault shuffle" value={shuffleLabel(p.shuffle_midweek)} onClick={() => open('shuffle')} />
+            <ImportNotion userId={userId} />
+          </div>
+        </section>
         <section className="section">
           <div className="card set-group">
             <Row label="Sign out" value="" onClick={async () => { await db.disconnectAndClear(); await signOut() }} />
@@ -131,5 +141,47 @@ function Reminders({ userId, profile }: { userId: string; profile: Profile }) {
       </div>
       {error && <p className="error small">{error}</p>}
     </section>
+  )
+}
+
+const MIDWEEK = [{ value: '2', label: 'Sat + Tue' }, { value: '3', label: 'Sat + Wed' }, { value: '4', label: 'Sat + Thu' }, { value: 'off', label: 'Off' }]
+const shuffleLabel = (v: string | null) => MIDWEEK.find((m) => m.value === (v || '3'))?.label ?? 'Sat + Wed'
+
+function EditShuffle({ userId, profile }: { userId: string; profile: Profile }) {
+  const [value, setValue] = useState(profile.shuffle_midweek || '3')
+  return (
+    <Step title="Vault shuffle" sub="A few things from your Vault, with the evening check-in." onBack={() => back('/settings')} button="Save"
+      onNext={async () => { await saveProfile(userId, { shuffle_midweek: value }); back('/settings') }}>
+      <div className="radio-list" role="radiogroup" aria-label="Vault shuffle">
+        {MIDWEEK.map((m) => (
+          <button key={m.value} type="button" role="radio" aria-checked={value === m.value} className={`radio${value === m.value ? ' on' : ''}`} onClick={() => setValue(m.value)}>
+            <span className="radio-dot" aria-hidden="true" />{m.label}
+          </button>
+        ))}
+      </div>
+    </Step>
+  )
+}
+
+/** One-time import of the Notion Vault from the file made for it. Safe to repeat: nothing is added twice. */
+function ImportNotion({ userId }: { userId: string }) {
+  const [status, setStatus] = useState('')
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    setStatus('Adding')
+    try {
+      const n = await importNotion(userId, readImport(await file.text()))
+      setStatus(`${n} added`)
+      labelWaiting().catch(() => {})
+    } catch (e) {
+      setStatus((e as Error).message)
+    }
+  }
+  return (
+    <label className="set-row">
+      <span>Import from Notion</span>
+      <span className="set-value">{status} <span aria-hidden="true">›</span></span>
+      <input type="file" accept="application/json,.json" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+    </label>
   )
 }

@@ -102,7 +102,7 @@ function Signed({ session }: { session: Session }) {
           {route === '/' && <TodayScreen userId={uid} />}
           {route === '/week' && <WeekScreen userId={uid} />}
           {route === '/life' && <LifeScreen />}
-          {route === '/mind' && <Mind />}
+          {route === '/mind' && <Mind userId={uid} />}
           {route === '/you' && <You email={session.user.email ?? ''} name={name} />}
         </>
       )}

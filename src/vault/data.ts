@@ -1,5 +1,6 @@
 import { db, type Entry } from '../db'
 import { supabase } from '../supabase'
+import { pickShuffle, type ShuffleItem } from './shuffle'
 
 export const PURPOSES = [
   { value: 'use', label: 'Use', color: '#8fd3e8' },
@@ -59,14 +60,14 @@ export function labelVault(id: string): Promise<void> {
       const examples = await db.getAll("SELECT title, format, topic, purpose FROM entries WHERE kind = 'vault' AND labels_fixed = 1 ORDER BY created_at DESC LIMIT 12")
       const { data, error } = await supabase.functions.invoke<{
         secret?: boolean; title: string; format: string; topic: string; purpose: string; key_points: string[]; source: string | null
-      }>('vault', { body: { url: e.url, text: e.url ? null : e.title, why: e.why, topics, examples }, timeout: 60_000 })
+      }>('vault', { body: { url: isNotionPage(e.url) ? null : e.url, text: e.url && !isNotionPage(e.url) ? null : e.title, why: e.why, topics, examples }, timeout: 60_000 })
       if (error || !data) throw new Error('Could not label this right now. It will try again.')
       if (data.secret) {
         await db.execute('DELETE FROM entries WHERE id = ?', [id])
         throw new SecretError()
       }
       await db.execute('UPDATE entries SET title = ?, format = ?, topic = ?, purpose = ?, key_points = ? WHERE id = ? AND format IS NULL',
-        [data.title || e.title, data.format, data.topic, data.purpose, JSON.stringify(data.key_points ?? []), id])
+        [(e.capture_id !== 'notion' && data.title) || e.title, data.format, data.topic, data.purpose, JSON.stringify(data.key_points ?? []), id])
     })().finally(() => labeling.delete(id))
     labeling.set(id, p)
   }
@@ -94,3 +95,19 @@ export async function doThisWeekend(userId: string, e: Entry) {
     [userId, new Date().toISOString(), `${verb}: ${e.title}`, e.url, d.toLocaleDateString('en-CA')],
   )
 }
+
+const shuffling = new Set<string>()
+
+/** On a shuffle day, pick tonight's items once (stored as shuffled_on, so every device shows the same ones). */
+export async function ensureShuffle(day: string) {
+  if (shuffling.has(day)) return
+  shuffling.add(day)
+  const picked = await db.getOptional("SELECT id FROM entries WHERE kind = 'vault' AND shuffled_on = ? LIMIT 1", [day])
+  if (picked) return
+  const items = await db.getAll<ShuffleItem>("SELECT id, created_at, purpose, opened_at, starred, shuffled_on FROM entries WHERE kind = 'vault' AND hidden = 0")
+  const ids = pickShuffle(items, day)
+  if (ids.length) await db.execute(`UPDATE entries SET shuffled_on = ? WHERE id IN (${ids.map(() => '?').join(', ')})`, [day, ...ids])
+}
+
+/** Notes imported from Notion keep their Notion page as the link; the labeler reads the title instead of the page. */
+export const isNotionPage = (url: string | null) => !!url && /^https:\/\/(www\.|app\.)?notion\.(so|com)\//.test(url)

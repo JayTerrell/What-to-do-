@@ -1,14 +1,17 @@
-import type { ReactNode } from 'react'
-import type { Entry } from '../db'
+import { useEffect, useState, type ReactNode } from 'react'
+import { db, type Entry } from '../db'
 import { back, navigate } from '../router'
 import { ThoughtRow } from '../mind/MindScreens'
-import { PURPOSES } from '../vault/data'
+import { doThisWeekend, ensureShuffle, PURPOSES, purposeOf } from '../vault/data'
+import { isShuffleDay, SLOTS, slotOf } from '../vault/shuffle'
+import { useProfile } from '../profile/profile'
 import { dayOf } from '../today/rules'
 import { useNow } from '../today/useNow'
 import { useQuery } from '../useQuery'
 
-export function Mind() {
-  const today = dayOf(useNow())
+export function Mind({ userId }: { userId: string }) {
+  const now = useNow()
+  const today = dayOf(now)
   const journal = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'journal' AND date(created_at, 'localtime') = ? ORDER BY created_at", [today])
   const thoughts = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'thought' ORDER BY created_at DESC LIMIT 3")
   const vault = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'vault' AND hidden = 0 ORDER BY created_at DESC")
@@ -17,6 +20,8 @@ export function Mind() {
   return (
     <div className="screen mind">
       <h1 className="title">Mind</h1>
+
+      <Shuffle userId={userId} today={today} weekday={now.getDay()} />
 
       <button className="card journal-card" onClick={() => navigate('/journal')}>
         <div className="row-head">
@@ -40,7 +45,7 @@ export function Mind() {
           <div className="tiles three">
             {PURPOSES.filter((p) => vault.some((v) => v.purpose === p.value)).map((p) => {
               const mine = vault.filter((v) => v.purpose === p.value)
-              const kinds = [...new Set(mine.map((v) => v.format).filter(Boolean))].slice(0, 2).map((f) => (f === 'video' ? 'videos' : f === 'list' ? 'lists' : f === 'article' ? 'articles' : f === 'prompt' ? 'prompts' : `${f}s`))
+              const kinds = [...new Set(mine.map((v) => v.format).filter(Boolean))].slice(0, 2).map((f) => (f === 'video' ? 'videos' : f === 'list' ? 'lists' : f === 'article' ? 'articles' : f === 'prompt' ? 'prompts' : f === 'research' ? 'research' : `${f}s`))
               return (
                 <button key={p.value} className="tile" onClick={() => navigate('/vault', `?purpose=${p.value}`)}>
                   <span className="tile-title" style={{ color: p.color }}>{p.label}</span>
@@ -52,6 +57,43 @@ export function Mind() {
         </section>
       )}
     </div>
+  )
+}
+
+/** Tonight's shuffle: on Saturday and one midweek day, 2 or 3 things from the Vault. */
+function Shuffle({ userId, today, weekday }: { userId: string; today: string; weekday: number }) {
+  const profile = useProfile()
+  const on = profile !== undefined && isShuffleDay(weekday, profile?.shuffle_midweek ?? '3')
+  const items = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'vault' AND hidden = 0 AND shuffled_on = ? ORDER BY created_at", [today])
+  const [added, setAdded] = useState<string[]>([])
+  useEffect(() => { if (on) ensureShuffle(today).catch(() => {}) }, [on, today])
+  if (!on || !items.length) return null
+  const shown = [...items].sort((a, b) => SLOTS.indexOf(slotOf(a.purpose)) - SLOTS.indexOf(slotOf(b.purpose))).slice(0, 3)
+  const open = (e: Entry) => {
+    db.execute('UPDATE entries SET opened_at = ? WHERE id = ?', [new Date().toISOString(), e.id])
+    if (e.url) window.open(e.url, '_blank', 'noreferrer')
+    else navigate('/vault', `?id=${e.id}`)
+  }
+  return (
+    <section className="card shuffle">
+      <div className="row-head"><h2 className="ov">Tonight's shuffle</h2><span className="muted small">{shown.length} from your Vault</span></div>
+      {shown.map((e) => {
+        const slot = slotOf(e.purpose)
+        const color = slot === 'wildcard' ? '#e8e2d4' : purposeOf(slot)?.color
+        const saved = new Date(e.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        return (
+          <div key={e.id} className="sh">
+            <span className="tag" style={{ color }}>{slot === 'wildcard' ? 'Wildcard' : purposeOf(slot)?.label} · saved {saved}</span>
+            <button className="sh-title" onClick={() => navigate('/vault', `?id=${e.id}`)}>{e.title}</button>
+            <div className="sh-acts">
+              <button className="act" onClick={() => open(e)}>Open</button>
+              <button className="act" disabled={added.includes(e.id)} onClick={async () => { await doThisWeekend(userId, e); setAdded((a) => [...a, e.id]) }}>{added.includes(e.id) ? 'Added to Saturday' : 'This weekend'}</button>
+              <button className="act" onClick={() => db.execute('UPDATE entries SET hidden = 1 WHERE id = ?', [e.id])}>Not useful</button>
+            </div>
+          </div>
+        )
+      })}
+    </section>
   )
 }
 

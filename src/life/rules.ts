@@ -13,6 +13,7 @@ export type Row = {
   item_type: 'task' | 'idea' | 'note' | null
   opened_at: string | null
   created_at: string
+  url?: string | null
 }
 
 /** A project with nothing done and not opened for this long is "Resting". */

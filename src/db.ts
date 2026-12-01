@@ -48,6 +48,7 @@ const entries = new Table(
     hidden: column.integer, // "Not useful"
     pinned_to: column.text, // entry id of a task or project
     labels_fixed: column.integer,
+    shuffled_on: column.text, // day it was last in the Vault shuffle (0011)
   },
   { indexes: { kind: ['kind'] } },
 )
@@ -66,6 +67,7 @@ const profile = new Table({
   reminders_on: column.integer, // 1 = send reminders (0009)
   morning_time: column.text, // morning summary, "08:00"
   tz: column.text, // your time zone, so the server sends at your local times
+  shuffle_midweek: column.text, // Vault shuffle: Saturday plus '2' | '3' | '4', or 'off' (0011)
 })
 
 // Seasons (supabase/migrations/0007_seasons.sql). See src/season/.
@@ -120,6 +122,7 @@ export type Entry = {
   hidden: number
   pinned_to: string | null
   labels_fixed: number
+  shuffled_on: string | null
 }
 
 export const db = new PowerSyncDatabase({
