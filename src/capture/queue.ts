@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { audioKeys, deleteAudio, getAudio, saveAudio } from './audioStore'
 import type { Proposed } from './kinds'
 import type { Recording } from './recorder'
+import { labelWaiting } from '../vault/data'
 
 // Offline first: a capture is saved on the device (row + audio) before anything else.
 // Transcription runs whenever there is a connection; rows sync to Supabase through PowerSync.
@@ -18,11 +19,11 @@ export async function saveCapture(userId: string, rec: Recording, mode: 'journal
 }
 
 /** Typed capture (computer search box): no audio, so it starts at the words and goes straight to sorting. */
-export async function saveTypedCapture(userId: string, text: string) {
+export async function saveTypedCapture(userId: string, text: string, mode: 'journal' | null = null) {
   const id = crypto.randomUUID()
   await db.execute(
-    "INSERT INTO captures (id, user_id, created_at, status, transcript) VALUES (?, ?, ?, 'transcribed', ?)",
-    [id, userId, new Date().toISOString(), text],
+    "INSERT INTO captures (id, user_id, created_at, status, transcript, mode) VALUES (?, ?, ?, 'transcribed', ?, ?)",
+    [id, userId, new Date().toISOString(), text, mode],
   )
   return id
 }
@@ -146,6 +147,7 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
     }
     await tx.execute("UPDATE captures SET status = 'filed' WHERE id = ?", [captureId])
   })
+  void labelWaiting() // anything filed to the Vault gets its labels and key points
 }
 
 // ---------------------------------------------------------------------------
@@ -224,6 +226,7 @@ export function processQueue() {
       const t = await pool(await ids('recorded'), 2, (id) => once(`text:${id}`, () => transcribe(id)))
       const s = await pool(await ids('transcribed'), 2, sortNow)
       report(t ? `Transcribing: ${t}` : s ? `Sorting: ${s}` : null)
+      await labelWaiting()
     } finally {
       sweeping = null
     }

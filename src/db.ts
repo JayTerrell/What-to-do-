@@ -38,6 +38,16 @@ const entries = new Table(
     original: column.text, // thoughts and journal: your exact words for this item ("Show original")
     mood: column.integer, // thoughts and journal: -2..2, scored at save time (Patterns needs a baseline)
     thought_kind: column.text, // observation | realization | frustration | worry | idea | plan
+    // Vault (0010)
+    format: column.text, // video | social | article | prompt | list | note | code | research (null = not labeled yet)
+    topic: column.text,
+    purpose: column.text, // use | learn | explore | reflect
+    key_points: column.text, // JSON array
+    why: column.text,
+    starred: column.integer,
+    hidden: column.integer, // "Not useful"
+    pinned_to: column.text, // entry id of a task or project
+    labels_fixed: column.integer,
   },
   { indexes: { kind: ['kind'] } },
 )
@@ -101,6 +111,15 @@ export type Entry = {
   original: string | null
   mood: number | null
   thought_kind: string | null
+  format: string | null
+  topic: string | null
+  purpose: string | null
+  key_points: string | null
+  why: string | null
+  starred: number
+  hidden: number
+  pinned_to: string | null
+  labels_fixed: number
 }
 
 export const db = new PowerSyncDatabase({

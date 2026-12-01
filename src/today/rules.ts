@@ -11,6 +11,7 @@ export type TodayItem = {
   done: number
   done_at: string | null
   created_at: string
+  url?: string | null // e.g. a Vault item you put on "This weekend"
 }
 
 export const dayOf = (d: Date) => d.toLocaleDateString('en-CA') // YYYY-MM-DD in local time

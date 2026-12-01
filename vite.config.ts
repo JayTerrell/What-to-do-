@@ -18,6 +18,8 @@ export default defineConfig({
         background_color: '#0c1013',
         display: 'standalone',
         start_url: '/',
+        // Android: Life OS shows up in the share sheet; shared links open the Vault save screen.
+        share_target: { action: '/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

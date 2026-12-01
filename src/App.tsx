@@ -12,6 +12,7 @@ import { WeekScreen } from './week/WeekScreen'
 import { LifeScreen } from './life/LifeScreen'
 import { SeasonRoute } from './season/SeasonScreens'
 import { JournalScreen, ThoughtsScreen } from './mind/MindScreens'
+import { SaveScreen, VaultScreen } from './vault/VaultScreens'
 import { AreaScreen, ListScreen, ProjectScreen } from './life/Detail'
 import { TodayScreen } from './today/TodayScreen'
 import { CaptureScreen } from './capture/CaptureScreen'
@@ -88,6 +89,8 @@ function Signed({ session }: { session: Session }) {
       case '/thoughts': return <ThoughtsScreen />
       case '/journal': return <JournalScreen key={location.search} />
       case '/season': return <SeasonRoute key={location.search} userId={uid} />
+      case '/vault': return <VaultScreen userId={uid} />
+      case '/share': return <SaveScreen key={location.search} userId={uid} />
       default: return null
     }
   })()

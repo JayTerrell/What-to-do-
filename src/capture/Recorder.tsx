@@ -15,9 +15,11 @@ const clock = (ms: number) => {
  * Record screen. Nothing records until the middle button is tapped, and nothing is saved
  * until "That's everything". Cancel throws the recording away without asking.
  */
-export function Recorder({ onCancel, onFinish, cancelLabel = 'Cancel', title, sub, footnote }: {
+export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', title, sub, footnote }: {
   onCancel: () => void
   onFinish: (r: Recording) => void
+  /** Optional: offer "Type instead" (typing or pasting a link). */
+  onType?: (text: string) => void
   cancelLabel?: string
   /** Optional heading, used by onboarding's first brain dump. */
   title?: string
@@ -25,6 +27,7 @@ export function Recorder({ onCancel, onFinish, cancelLabel = 'Cancel', title, su
   footnote?: string
 }) {
   const [state, setState] = useState<State>('ready')
+  const [typing, setTyping] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const rec = useRef<Rec | null>(null)
   const bars = useRef<(HTMLSpanElement | null)[]>([])
@@ -89,6 +92,22 @@ export function Recorder({ onCancel, onFinish, cancelLabel = 'Cancel', title, su
     onFinish(await r.stop())
   }
 
+  if (typing !== null && onType) {
+    return (
+      <div className="capture">
+        <div className="glow strong" aria-hidden="true" />
+        <header className="capture-top"><button className="back-link" onClick={() => setTyping(null)}>Cancel</button></header>
+        <div className="capture-body">
+          {title && <div className="onb-head"><h1 className="lead">{title}</h1></div>}
+          <textarea className="edit-words" autoFocus value={typing} onChange={(e) => setTyping(e.target.value)} placeholder="Type, or paste a link" aria-label="Type, or paste a link" />
+        </div>
+        <footer className="capture-foot">
+          <button className="primary tall" disabled={!typing.trim()} onClick={() => onType(typing.trim())}>That's everything</button>
+        </footer>
+      </div>
+    )
+  }
+
   const main =
     state === 'recording' ? { label: 'Pause', icon: <IconPause />, on: pause }
     : state === 'paused' ? { label: 'Resume', icon: <IconMic size={28} />, on: resume }
@@ -129,6 +148,7 @@ export function Recorder({ onCancel, onFinish, cancelLabel = 'Cancel', title, su
             <span className="round small spacer" aria-hidden="true" />
           </div>
         )}
+        {onType && state === 'ready' && <button className="link-btn type-instead" onClick={() => setTyping('')}>Type instead</button>}
       </div>
 
       <footer className="capture-foot column">
