@@ -23,16 +23,26 @@ Kinds:
 - project_item: something for a project. parent = project name. item_type = "task" for a step or thing to get ("add a rug for the living room" -> parent "Refurnish apartment"), "idea" for an idea or maybe ("idea for the kitchen: open shelves", "maybe an air fryer"), "note" for information to remember about it ("note for the kitchen: the counter is 84 inches").
 - list_item: something for a collection to draw from (books, films, music, places). parent = the list name, e.g. "Japanese jazz". Books go in the list "Books": title = the book title only. done = true if they finished it ("finished Dune", "I read Dune"), false if they are reading it or want to.
 - intention: a way they want to live, no checklist ("I want to get out more").
-- thought: anything else on their mind (observation, realization, frustration, idea).
+- thought: anything else on their mind. thought_kind = observation, realization, frustration, worry, idea or plan. parent = the existing project or intention it is about, if clearly about one, else null.
 - journal: reflection on how their day went, or anything after "journal:".
 - vault: a link or piece of knowledge to save ("save this video"). url if one is said.
 
 Rules:
 - Reuse an existing parent name from the provided lists when it fits; otherwise make a short new one.
 - title: short, in their words, no trailing period. For thought: a one-line summary.
+- original: only for thought and journal: the exact words from the transcript for this item, unchanged (keep filler and mistakes).
+- mood: only for thought and journal: how the words feel, from -2 (very negative) to 2 (very positive), 0 neutral. Judge only what was said.
 - body: only for thought and journal. Their words, cleaned up faithfully: fix grammar, punctuation and capitalization, remove filler (um, like, you know), false starts and accidental repeats, split long rambles into paragraphs. Never summarize, shorten, reorder, add, soften or interpret. Keep slang and voice. Mark an unclear word as [?].
 - question: only when an item could reasonably be two kinds. Give the best guess as kind and set question to the two kinds, best guess first. At most 2 questions in total. Otherwise null.
 - Do not invent items that were not said. Empty transcript or no content -> no items.`
+
+// Journal mode: the whole recording is one journal entry. No splitting, no other kinds.
+const JOURNAL_RULES = `The person is journaling about their day. Return JSON only: one item, kind "journal".
+- title: "Journal entry".
+- original: the whole transcript, unchanged.
+- body: their words, cleaned up faithfully: fix grammar, punctuation and capitalization, remove filler (um, like, you know), false starts and accidental repeats, split long rambles into paragraphs where the subject changes. Finish a broken sentence only where the meaning is obvious. Never summarize, shorten, reorder, add, soften or interpret. Keep slang and voice. Mark an unclear word as [?].
+- mood: how the entry feels, from -2 (very negative) to 2 (very positive), 0 neutral. Judge only what was said.
+- every other field null.`
 
 const SCHEMA = {
   type: 'object',
@@ -44,7 +54,7 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['kind', 'title', 'body', 'parent', 'due', 'time', 'url', 'item_type', 'done', 'question'],
+        required: ['kind', 'title', 'body', 'parent', 'due', 'time', 'url', 'item_type', 'done', 'original', 'mood', 'thought_kind', 'question'],
         properties: {
           kind: { type: 'string', enum: KINDS },
           title: { type: 'string' },
@@ -55,6 +65,9 @@ const SCHEMA = {
           url: { type: ['string', 'null'] },
           item_type: { type: ['string', 'null'], enum: ['task', 'idea', 'note', null] },
           done: { type: ['boolean', 'null'] },
+          original: { type: ['string', 'null'] },
+          mood: { type: ['integer', 'null'] },
+          thought_kind: { type: ['string', 'null'], enum: ['observation', 'realization', 'frustration', 'worry', 'idea', 'plan', null] },
           question: { type: ['array', 'null'], items: { type: 'string', enum: KINDS } },
         },
       },
@@ -62,7 +75,10 @@ const SCHEMA = {
   },
 }
 
-type Item = { kind: string; title: string; body: string | null; parent: string | null; due: string | null; time: string | null; url: string | null; item_type: string | null; done: boolean | null; question: string[] | null }
+type Item = { kind: string; title: string; body: string | null; parent: string | null; due: string | null; time: string | null; url: string | null; item_type: string | null; done: boolean | null; original: string | null; mood: number | null; thought_kind: string | null; question: string[] | null }
+
+const THOUGHT_KINDS = ['observation', 'realization', 'frustration', 'worry', 'idea', 'plan']
+const mind = (kind: string) => kind === 'thought' || kind === 'journal'
 
 function parse(content: string): Item[] {
   const text = content.replace(/<think>[\s\S]*?<\/think>/g, '')
@@ -86,6 +102,9 @@ function parse(content: string): Item[] {
         url: i.url?.trim() || null,
         item_type: i.kind === 'project_item' && ['task', 'idea', 'note'].includes(i.item_type ?? '') ? i.item_type : i.kind === 'project_item' ? 'task' : null,
         done: i.kind === 'list_item' ? i.done === true : null,
+        original: mind(i.kind) ? i.original?.trim() || null : null,
+        mood: mind(i.kind) && Number.isFinite(i.mood) ? Math.max(-2, Math.min(2, Math.round(Number(i.mood)))) : null,
+        thought_kind: i.kind === 'thought' && THOUGHT_KINDS.includes(i.thought_kind ?? '') ? i.thought_kind : i.kind === 'thought' ? 'observation' : null,
         question: q,
       }
     })
@@ -97,7 +116,9 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('VENICE_API_KEY')
   if (!key) return json({ error: 'VENICE_API_KEY is not set' }, 500)
 
-  const { transcript, today, now, parents } = await req.json().catch(() => ({}))
+  const { transcript, today, now, parents, mode } = await req.json().catch(() => ({}))
+  const journal = mode === 'journal'
+  const rules = journal ? JOURNAL_RULES : RULES
   if (typeof transcript !== 'string') return json({ error: 'transcript required' }, 400)
   if (!transcript.trim()) return json({ items: [] })
 
@@ -132,7 +153,7 @@ ${transcript}`
           temperature: 0.2,
           max_tokens: 1500,
           messages: [
-            { role: 'system', content: a.structured ? RULES : `${RULES}\n\nReply with JSON matching: ${JSON.stringify(SCHEMA)}` },
+            { role: 'system', content: a.structured ? rules : `${rules}\n\nReply with JSON matching: ${JSON.stringify(SCHEMA)}` },
             { role: 'user', content: context },
           ],
           ...(a.structured && { response_format: { type: 'json_schema', json_schema: { name: 'filing', strict: true, schema: SCHEMA } } }),
@@ -149,7 +170,14 @@ ${transcript}`
       if (res.status === 401 || res.status === 402) return json({ error: `Venice ${res.status}`, detail: body.slice(0, 300), timing }, 502)
       if (!res.ok) continue
       const content = String(JSON.parse(body).choices?.[0]?.message?.content ?? '')
-      return json({ items: parse(content), model: MODEL, timing })
+      let items = parse(content)
+      // Journal mode always files exactly one journal entry, with the whole recording as the original.
+      if (journal) {
+        const one = items.find((i) => i.kind === 'journal') ?? items[0]
+        items = [{ ...(one ?? {}), kind: 'journal', title: 'Journal entry', body: one?.body || transcript.trim(), original: transcript.trim(),
+          mood: one?.mood ?? null, parent: null, due: null, time: null, url: null, item_type: null, done: null, thought_kind: null, question: null } as Item]
+      }
+      return json({ items, model: MODEL, timing })
     } catch (e) {
       const why = (e as Error).name === 'TimeoutError' ? 'timeout' : (e as Error).message
       timing.push({ attempt: a.name, status: why, ms: Date.now() - t0 })

@@ -41,7 +41,8 @@ export function Review({ capture, userId }: { capture: Capture; userId: string }
               ) : (
                 <span className="kind" style={{ color: KIND[kind].color }}>{KIND[kind].label}</span>
               )}
-              <span className="rtitle">{p.title}</span>
+              {/* Journal entries have no title: show the start of the words. */}
+              <span className={kind === 'journal' ? 'rtitle clamp' : 'rtitle'}>{kind === 'journal' ? (p.body || p.title) : p.title}</span>
               {p.question ? (
                 <div className="choices">
                   {p.question.map((k) => (

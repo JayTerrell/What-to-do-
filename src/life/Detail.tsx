@@ -9,6 +9,9 @@ import { useNow } from '../today/useNow'
 import { useQuery } from '../useQuery'
 import { ensureProject, returnRolledOver, toggleDone } from './data'
 import { projectSummary, rolledOver, type Row } from './rules'
+import type { Entry } from '../db'
+import { ThoughtRow } from '../mind/MindScreens'
+import { dayOf } from '../today/rules'
 
 const Check = ({ r }: { r: Row }) => (
   <button className={`check round${r.done ? ' on' : ''}`} aria-label={r.done ? `Mark ${r.title} not done` : `Mark ${r.title} done`} aria-pressed={!!r.done} onClick={() => toggleDone(r.id, r.done)}>
@@ -47,6 +50,7 @@ export function ProjectScreen({ userId }: { userId: string }) {
     })
   }, [userId, name])
   const items = useQuery<Row>("SELECT * FROM entries WHERE kind = 'project_item' AND parent = ? ORDER BY created_at", [name])
+  const thoughts = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'thought' AND parent = ? ORDER BY created_at DESC", [name])
   const s = projectSummary(name, null, items, now)
   const isNew = (r: Row) => !!lastVisit && r.created_at > lastVisit
   const tasks = items.filter((r) => (r.item_type ?? 'task') === 'task').sort((a, b) => a.done - b.done)
@@ -102,6 +106,12 @@ export function ProjectScreen({ userId }: { userId: string }) {
       {newOther.length > 0 && <NoteList title="Added since your last visit" rows={newOther} label />}
       {ideas.length > 0 && <NoteList title="Ideas" rows={ideas} />}
       {notes.length > 0 && <NoteList title="Notes" rows={notes} />}
+      {thoughts.length > 0 && (
+        <section className="section tight">
+          <h2 className="ov">Thoughts</h2>
+          {thoughts.map((t) => <ThoughtRow key={t.id} t={t} today={dayOf(now)} showDay />)}
+        </section>
+      )}
 
       {editing && <EditSheet key={editing.id} item={editing} parentLabel="Project" onClose={() => setEditing(null)} />}
     </Page>

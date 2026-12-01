@@ -11,6 +11,9 @@ export type Proposed = {
   url: string | null
   item_type?: 'task' | 'idea' | 'note' | null // project items
   done?: boolean | null // list items: already finished (a book you read)
+  original?: string | null // thoughts and journal: your exact words
+  mood?: number | null // thoughts and journal: -2..2
+  thought_kind?: string | null // observation | realization | frustration | worry | idea | plan
   question: [Kind, Kind] | null
 }
 
@@ -55,3 +58,14 @@ export function destination(p: Pick<Proposed, 'kind' | 'parent' | 'due' | 'time'
   }
   return parts[p.kind].filter(Boolean).join(' · ')
 }
+
+/** Thought kinds and their colors (Thoughts board). */
+export const THOUGHT_KINDS: { value: string; label: string; color: string }[] = [
+  { value: 'frustration', label: 'Frustration', color: '#e8e2d4' },
+  { value: 'realization', label: 'Realization', color: '#8fd3e8' },
+  { value: 'idea', label: 'Idea', color: '#62c2a4' },
+  { value: 'worry', label: 'Worry', color: '#c9b8e8' },
+  { value: 'plan', label: 'Plan', color: '#a8c7bd' },
+  { value: 'observation', label: 'Observation', color: 'rgba(255,255,255,.62)' },
+]
+export const thoughtKind = (v: string | null) => THOUGHT_KINDS.find((k) => k.value === v) ?? THOUGHT_KINDS[5]
