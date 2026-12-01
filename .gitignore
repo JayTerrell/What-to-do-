@@ -25,3 +25,4 @@ dist-ssr
 
 # Local secrets/config
 .env
+private/
