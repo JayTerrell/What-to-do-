@@ -21,7 +21,7 @@ Vite + React + TypeScript SPA, installable PWA (vite-plugin-pwa) · PowerSync (l
 Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal project in production (unverified). Last-write-wins conflicts are fine (single user, append-only journal). PWA limits until native: no home screen widget, no pinned live countdown, no lock screen capture.
 
 ## Build plan
-Life Design is built LAST, after everything else is in place (Jay, Dec 1).
+Life Design is built LAST, after everything else is in place (Jay, Dec 1). Google Calendar read is moved to the end too, just before Life Design (Jay, Dec 1); until then nothing shows calendar blocks and the onboarding calendar step stays hidden.
 1. **Foundations** (done Nov 18, except separate prod accounts): project, Supabase, Google sign-in, PowerSync, installable PWA shell, offline status dot, dev/prod environments. Done when the app installs, opens offline, and syncs a test item both ways.
 2. **v1 the loop:** onboarding + payday countdown, one mic with review screen, Today, Life (incl. Books list), Seasons + weekly view, Google Calendar read, Thoughts, reminders by web push, desktop layout.
 3. **v1.5 Mind:** Vault (Notion import, shuffle), Words (vocabulary queue), Journal (no audio kept), read-only Chat with cited sources, morning email digest.
