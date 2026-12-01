@@ -1,7 +1,7 @@
 # Life OS: project brief for Claude Code
 
 Owner: Jay Sephus (user #1, private-first). A voice-first "Jarvis"-style life management app and second brain. Codename "Life OS".
-Spec (source of truth): `docs/spec/product-spec-v2.md` and `docs/spec/platform-brief.md` (Nov 20 copies, include Life Design). Original Claude Doc: https://claude.ai/artifact/7a67rb3iKYXL6HFJtZB6Lr
+Spec (source of truth): `docs/spec/product-spec-v2.md` and `docs/spec/platform-brief.md` (Nov 20 copies, include Life Design). Also `docs/spec/update-brief-words-books.md` (Dec 1: adds Words and Books, lists what is NOT adopted). Original Claude Doc: https://claude.ai/artifact/7a67rb3iKYXL6HFJtZB6Lr
 Design boards: https://claude.ai/artifact/HZcgFQvK533FjT46vQdxWd (local copies in docs/design/*.dc.html, open in a browser; phone boards 390x1000, web boards 1440x900). The v4 bundle (Nov 20) adds Life Design boards: Life Design (from You), Describe your week, Your time map, Swap, Your redesigned week, plus web time map and swap; not yet copied locally.
 
 ## Product in one paragraph
@@ -23,9 +23,9 @@ Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal
 ## Build plan
 Life Design is built LAST, after everything else is in place (Jay, Dec 1).
 1. **Foundations** (done Nov 18, except separate prod accounts): project, Supabase, Google sign-in, PowerSync, installable PWA shell, offline status dot, dev/prod environments. Done when the app installs, opens offline, and syncs a test item both ways.
-2. **v1 the loop:** onboarding + payday countdown, one mic with review screen, Today, Life, Seasons + weekly view, Google Calendar read, Thoughts, reminders by web push, desktop layout.
-3. **v1.5 Mind:** Vault (Notion import, shuffle), Journal (no audio kept), read-only Chat with cited sources, morning email digest.
-4. **v2 Jarvis:** Patterns + monthly update, smart suggestions near due dates, resurfacing.
+2. **v1 the loop:** onboarding + payday countdown, one mic with review screen, Today, Life (incl. Books list), Seasons + weekly view, Google Calendar read, Thoughts, reminders by web push, desktop layout.
+3. **v1.5 Mind:** Vault (Notion import, shuffle), Words (vocabulary queue), Journal (no audio kept), read-only Chat with cited sources, morning email digest.
+4. **v2 Jarvis:** Patterns + monthly update (with the words footnote), smart suggestions near due dates, resurfacing.
 5. **Native:** Expo app with widgets, pinned countdown, lock screen capture; Chat actions behind confirm cards; cost model and pricing.
 
 ## Current state of the code
