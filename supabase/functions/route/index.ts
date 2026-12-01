@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 const RULES = `You file a person's spoken brain dump into a life organizer. Split the transcript into separate items. Return JSON only.
 
 Kinds:
-- action: one step that can be finished in one sitting ("I need to call NTTA"). parent = the life area it belongs to (e.g. Car, Apartment, Health, Money, Work, Family). due = date if one is said or clearly implied, else null.
+- action: one step that can be finished in one sitting ("I need to call NTTA"). parent = the life area it belongs to (e.g. Car, Apartment, Health, Money, Work, Family). due = date if one is said or clearly implied ("today", "Friday", "this week" = the coming Sunday), else null. time = clock time if said ("at 12:15" = 12:15, "at 3" = 15:00 unless it is clearly morning), or a clear part of day ("morning" = 09:00, "lunch" = 12:00, "afternoon" = 14:00, "evening" = 18:00, "tonight" = 20:00), else null. A time with no day means today.
 - project: something wanted with a finish line, bigger than one sitting ("I want to redo the kitchen"). title = the project name.
 - project_item: a step or thing to get for a project ("add a rug for the living room" -> parent "Refurnish apartment"). parent = project name.
 - list_item: something for a collection to draw from (books, films, music, places). parent = the list name, e.g. "Japanese jazz".
@@ -44,13 +44,14 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['kind', 'title', 'body', 'parent', 'due', 'url', 'question'],
+        required: ['kind', 'title', 'body', 'parent', 'due', 'time', 'url', 'question'],
         properties: {
           kind: { type: 'string', enum: KINDS },
           title: { type: 'string' },
           body: { type: ['string', 'null'] },
           parent: { type: ['string', 'null'] },
           due: { type: ['string', 'null'], description: 'YYYY-MM-DD' },
+          time: { type: ['string', 'null'], description: 'HH:MM, 24-hour' },
           url: { type: ['string', 'null'] },
           question: { type: ['array', 'null'], items: { type: 'string', enum: KINDS } },
         },
@@ -59,7 +60,7 @@ const SCHEMA = {
   },
 }
 
-type Item = { kind: string; title: string; body: string | null; parent: string | null; due: string | null; url: string | null; question: string[] | null }
+type Item = { kind: string; title: string; body: string | null; parent: string | null; due: string | null; time: string | null; url: string | null; question: string[] | null }
 
 function parse(content: string): Item[] {
   const text = content.replace(/<think>[\s\S]*?<\/think>/g, '')
@@ -79,6 +80,7 @@ function parse(content: string): Item[] {
         body: i.kind === 'thought' || i.kind === 'journal' ? (i.body ?? '').trim() || null : null,
         parent: i.parent?.trim() || null,
         due: /^\d{4}-\d{2}-\d{2}$/.test(i.due ?? '') ? i.due : null,
+        time: i.kind === 'action' && /^\d{2}:\d{2}$/.test(i.time ?? '') ? i.time : null,
         url: i.url?.trim() || null,
         question: q,
       }
@@ -91,11 +93,11 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('VENICE_API_KEY')
   if (!key) return json({ error: 'VENICE_API_KEY is not set' }, 500)
 
-  const { transcript, today, parents } = await req.json().catch(() => ({}))
+  const { transcript, today, now, parents } = await req.json().catch(() => ({}))
   if (typeof transcript !== 'string') return json({ error: 'transcript required' }, 400)
   if (!transcript.trim()) return json({ items: [] })
 
-  const context = `Today is ${today}.
+  const context = `Today is ${today}. The time now is ${now ?? 'unknown'}.
 Existing areas: ${(parents?.areas ?? []).join(', ') || 'none'}
 Existing projects: ${(parents?.projects ?? []).join(', ') || 'none'}
 Existing lists: ${(parents?.lists ?? []).join(', ') || 'none'}

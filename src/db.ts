@@ -27,9 +27,11 @@ const entries = new Table(
     title: column.text,
     body: column.text,
     parent: column.text,
-    due: column.text,
+    due: column.text, // YYYY-MM-DD
+    time: column.text, // HH:MM, for "at a time" actions
     url: column.text,
     done: column.integer,
+    done_at: column.text, // when it was checked off (Today keeps it crossed out until tomorrow)
   },
   { indexes: { kind: ['kind'] } },
 )
@@ -54,8 +56,10 @@ export type Entry = {
   body: string | null
   parent: string | null
   due: string | null
+  time: string | null
   url: string | null
   done: number
+  done_at: string | null
 }
 
 export const db = new PowerSyncDatabase({
