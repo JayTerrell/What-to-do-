@@ -1,5 +1,5 @@
-// Recordings live on the device (IndexedDB) until transcribed, so capture works offline.
-// Keys: `<captureId>` for the first recording, `<captureId>#<n>` for each "Add more".
+// A recording waits on the device (IndexedDB) only until it is transcribed, so capture works offline.
+// Audio is never kept after that (Jay, Dec 1): the words are the record. Key = capture id.
 const DB = 'lifeos-audio'
 const STORE = 'recordings'
 
@@ -22,5 +22,6 @@ const run = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 
 export const saveAudio = (key: string, blob: Blob) => run('readwrite', (s) => s.put(blob, key))
 export const getAudio = (key: string) => run<Blob | undefined>('readonly', (s) => s.get(key))
-/** Remove a capture's recording and every "Add more" piece. */
+export const audioKeys = () => run<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String))
+/** Remove a capture's recording (and any older "Add more" pieces saved as `<id>#<n>`). */
 export const deleteAudio = (id: string) => run('readwrite', (s) => s.delete(IDBKeyRange.bound(id, `${id}￿`)))
