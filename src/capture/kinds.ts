@@ -1,5 +1,5 @@
 // The kinds of thing one capture can become. Colors and labels follow the Capture review board.
-export type Kind = 'action' | 'project' | 'project_item' | 'list_item' | 'intention' | 'thought' | 'journal' | 'vault'
+export type Kind = 'action' | 'project' | 'project_item' | 'list_item' | 'intention' | 'thought' | 'journal' | 'vault' | 'word'
 
 export type Proposed = {
   kind: Kind
@@ -11,7 +11,7 @@ export type Proposed = {
   url: string | null
   item_type?: 'task' | 'idea' | 'note' | null // project items
   done?: boolean | null // list items: already finished (a book you read)
-  original?: string | null // thoughts and journal: your exact words
+  original?: string | null // thoughts and journal: your exact words; words: the sentence you met it in
   mood?: number | null // thoughts and journal: -2..2
   thought_kind?: string | null // observation | realization | frustration | worry | idea | plan
   question: [Kind, Kind] | null
@@ -26,6 +26,7 @@ export const KIND: Record<Kind, { label: string; color: string }> = {
   thought: { label: 'Thought', color: '#c9b8e8' },
   journal: { label: 'Journal', color: '#c9b8e8' },
   vault: { label: 'Vault', color: '#c9b8e8' },
+  word: { label: 'Word', color: '#c9b8e8' },
 }
 
 const day = (iso: string) =>
@@ -55,6 +56,7 @@ export function destination(p: Pick<Proposed, 'kind' | 'parent' | 'due' | 'time'
     thought: ['Mind', 'Thoughts'],
     journal: ['Mind', 'Journal'],
     vault: ['Mind', 'Vault', p.parent],
+    word: ['Mind', 'Words', p.parent],
   }
   return parts[p.kind].filter(Boolean).join(' · ')
 }

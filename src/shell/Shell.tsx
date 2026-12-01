@@ -8,6 +8,8 @@ import { useDesktop } from './useMediaQuery'
 import { replace } from '../router'
 import { saveTypedCapture } from '../capture/queue'
 import { isJustUrl } from '../vault/data'
+import { saveWord } from '../words/data'
+import { typedWord } from '../words/rules'
 import { useSeason } from '../season/data'
 import { dayOf, lastDay, seasonName, weekNumber, WEEKS } from '../season/rules'
 import { addDays } from '../today/rules'
@@ -152,8 +154,10 @@ function TypeToCapture({ userId }: { userId: string }) {
       if (!text.trim()) return
       const t = text.trim()
       setText('')
-      // A pasted link goes to the Vault; anything else is a capture to sort.
+      // A pasted link goes to the Vault, "word: reticent" to Words; anything else is a capture to sort.
       if (isJustUrl(t)) return replace('/share', `?url=${encodeURIComponent(t)}`)
+      const word = typedWord(t)
+      if (word) return replace('/words', `?id=${await saveWord(userId, word)}`)
       replace('/review', `?id=${await saveTypedCapture(userId, t)}`)
     }}>
       <IconSearch />

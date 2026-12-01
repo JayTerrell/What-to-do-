@@ -27,6 +27,8 @@ export type State = {
   journaledToday: boolean
   sundayPlanNeeded: boolean
   shuffleToday: boolean // a Vault shuffle day and the Vault has something in it
+  words: string[] // today's words (the daily two)
+  wordsOpen: number // of those, not answered yet today
   sentToday: number
 }
 export type Reminder = { key: string; title: string; body: string; url: string }
@@ -51,13 +53,13 @@ export function plan(s: State): Reminder[] {
   const deadline = (i: Item) => (i.due < s.day ? `${s.day}T23:59` : `${i.due}T${i.time ?? '23:59'}`)
   const ranked = [...open].sort((a, b) => deadline(a).localeCompare(deadline(b)))
 
-  // Morning summary: the count for today and the Focus top 3.
-  if (due(mins(s.morning), s.minutes) && ranked.length) {
+  // Morning summary: the count for today, the Focus top 3, then today's words.
+  if (due(mins(s.morning), s.minutes) && (ranked.length || s.words.length)) {
     const n = today.length
     out.push({
       key: `morning:${s.day}`,
-      title: n === 0 ? 'Nothing due today' : n === 1 ? 'One thing today' : `${n} things today`,
-      body: ranked.slice(0, 3).map((i) => i.title).join(' · '),
+      title: !ranked.length ? "Today's words" : n === 0 ? 'Nothing due today' : n === 1 ? 'One thing today' : `${n} things today`,
+      body: [ranked.slice(0, 3).map((i) => i.title).join(' · '), s.words.length ? `Words: ${s.words.join(', ')}` : ''].filter(Boolean).join('\n'),
       url: '/',
     })
   }
@@ -72,10 +74,11 @@ export function plan(s: State): Reminder[] {
     out.push({ key: `final:${s.day}`, title: left.length === 1 ? 'Still open today' : `${left.length} still open today`, body: left.slice(0, 3).map((i) => i.title).join(' · '), url: '/' })
   }
   // Evening check-in, unless you already journaled today.
-  // On shuffle days the Vault shuffle rides along with it (one notification, not two).
+  // On shuffle days the Vault shuffle rides along with it, and so do today's words (one notification, not two).
   if (s.checkin && !s.journaledToday && due(mins(s.checkin), s.minutes)) {
-    out.push(s.shuffleToday
-      ? { key: `checkin:${s.day}`, title: "How'd today go?", body: "Plus tonight's shuffle from your Vault.", url: '/mind' }
+    const extra = [s.shuffleToday && "tonight's shuffle", s.wordsOpen > 0 && "today's words"].filter(Boolean).join(' and ')
+    out.push(extra
+      ? { key: `checkin:${s.day}`, title: "How'd today go?", body: `Plus ${extra}.`, url: '/mind' }
       : { key: `checkin:${s.day}`, title: "How'd today go?", body: 'Tap to add a journal entry.', url: '/capture?journal=1' })
   } else if (s.shuffleToday && due(mins(s.checkin ?? SHUFFLE_AT), s.minutes)) {
     out.push({ key: `shuffle:${s.day}`, title: "Tonight's shuffle", body: 'A few things from your Vault.', url: '/mind' })
@@ -85,6 +88,16 @@ export function plan(s: State): Reminder[] {
     out.push({ key: `sunday:${s.day}`, title: 'Sunday plan', body: "Score this week and pick next week's tactics.", url: '/season?plan=1' })
   }
   return out.slice(0, Math.max(0, MAX_PER_DAY - s.sentToday))
+}
+
+/** Today's words: copy of src/words/rules.ts todaysWords (keep in step). Two a day, oldest first, 5 days each. */
+export type Word = { id: string; title: string; created_at: string; word_status: string | null; word_since: string | null; used_on: string | null }
+export function todaysWords(words: Word[], day: string) {
+  const days = (from: string) => Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000)
+  return words
+    .filter((w) => ((w.word_status ?? 'queue') === 'queue' && !(w.word_since && days(w.word_since) >= 5)) || (w.word_status === 'used' && w.used_on === day))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .slice(0, 2)
 }
 
 /** Local day, minutes and weekday for a time zone. */
@@ -123,6 +136,8 @@ async function tick(sb: any, webpush: any) {
       sb.from('seasons').select('id, start').eq('user_id', p.id).is('ended_at', null),
       sb.from('sent_reminders').select('key').eq('user_id', p.id).gte('sent_at', new Date(now.getTime() - 36 * 3_600_000).toISOString()),
     ])
+    const { data: wordRows } = await sb.from('entries').select('id, title, created_at, word_status, word_since, word_answered, done_at').eq('user_id', p.id).eq('kind', 'word').in('word_status', ['queue', 'used'])
+    const words = todaysWords((wordRows ?? []).map((w: any) => ({ ...w, used_on: w.done_at ? localNow(new Date(w.done_at), p.tz || 'UTC').day : null })), L.day)
     const midweek = p.shuffle_midweek || '3'
     let shuffleToday = false
     if (midweek !== 'off' && (L.weekday === 6 || String(L.weekday) === midweek)) {
@@ -144,6 +159,8 @@ async function tick(sb: any, webpush: any) {
       journaledToday: (journal ?? []).some((j: any) => localNow(new Date(j.created_at), p.tz || 'UTC').day === L.day),
       sundayPlanNeeded,
       shuffleToday,
+      words: words.filter((w: any) => w.word_status !== 'used').map((w) => w.title),
+      wordsOpen: words.filter((w: any) => w.word_status !== 'used' && w.word_answered !== L.day).length,
       sentToday: (sentRows ?? []).filter((r: any) => r.key.endsWith(`:${L.day}`)).length,
     }
     for (const r of plan(state)) {

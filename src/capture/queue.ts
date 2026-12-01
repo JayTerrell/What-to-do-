@@ -4,6 +4,7 @@ import { audioKeys, deleteAudio, getAudio, saveAudio } from './audioStore'
 import type { Proposed } from './kinds'
 import type { Recording } from './recorder'
 import { labelWaiting } from '../vault/data'
+import { defineWaiting } from '../words/data'
 
 // Offline first: a capture is saved on the device (row + audio) before anything else.
 // Transcription runs whenever there is a connection; rows sync to Supabase through PowerSync.
@@ -131,6 +132,15 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
       const mood = mind && typeof i.mood === 'number' ? i.mood : null
       const thoughtKind = i.kind === 'thought' ? (i.thought_kind ?? 'observation') : null
       const done = i.kind === 'list_item' && i.done ? 1 : 0
+      if (i.kind === 'word') {
+        // Saying a word you already have adds no copy.
+        if (await tx.getOptional("SELECT id FROM entries WHERE kind = 'word' AND lower(title) = lower(?)", [i.title])) continue
+        await tx.execute(
+          "INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, parent, original, purpose, word_status, done, starred, hidden, labels_fixed) VALUES (uuid(), ?, ?, ?, 'word', ?, ?, ?, 'learn', 'queue', 0, 0, 0, 0)",
+          [userId, captureId, now, i.title, i.parent, i.original ?? null],
+        )
+        continue
+      }
       // Saying the same list item again (e.g. "finished Dune") updates it instead of adding a copy.
       if (i.kind === 'list_item' && i.parent) {
         const same = await tx.getOptional<{ id: string }>(
@@ -148,6 +158,7 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
     await tx.execute("UPDATE captures SET status = 'filed' WHERE id = ?", [captureId])
   })
   void labelWaiting() // anything filed to the Vault gets its labels and key points
+  void defineWaiting() // and words their definitions
 }
 
 // ---------------------------------------------------------------------------
@@ -227,6 +238,7 @@ export function processQueue() {
       const s = await pool(await ids('transcribed'), 2, sortNow)
       report(t ? `Transcribing: ${t}` : s ? `Sorting: ${s}` : null)
       await labelWaiting()
+      await defineWaiting()
     } finally {
       sweeping = null
     }

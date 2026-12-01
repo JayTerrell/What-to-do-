@@ -563,3 +563,15 @@ a.pill.on { color: #0b1113; }
 .act { min-height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.06); border: 0; color: var(--text); font: 600 12px var(--sans); }
 .act:disabled { color: var(--muted); }
 a.lrow-title { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,255,255,.25); text-underline-offset: 3px; }
+
+/* Words: today's two (Mind journal card, /words) */
+.journal-open { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; width: 100%; }
+.tw { display: flex; flex-direction: column; }
+.journal-card .tw { margin-top: 8px; }
+.tw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.tw-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tw-word { font-weight: 700; font-size: 15px; }
+.tw-def { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.tw-acts { display: flex; gap: 6px; flex: none; }
+.act.on { background: rgba(201,184,232,.16); color: #c9b8e8; flex: none; }
+.example { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(255,255,255,.72); }
