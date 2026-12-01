@@ -5,6 +5,7 @@ import { ThoughtRow } from '../mind/MindScreens'
 import { doThisWeekend, ensureShuffle, PURPOSES, purposeOf } from '../vault/data'
 import { isShuffleDay, SLOTS, slotOf } from '../vault/shuffle'
 import { useProfile } from '../profile/profile'
+import { TodaysWords, useWords } from '../words/WordsScreen'
 import { dayOf } from '../today/rules'
 import { useNow } from '../today/useNow'
 import { useQuery } from '../useQuery'
@@ -16,6 +17,7 @@ export function Mind({ userId }: { userId: string }) {
   const thoughts = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'thought' ORDER BY created_at DESC LIMIT 3")
   const vault = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'vault' AND hidden = 0 ORDER BY created_at DESC")
   const vaultCount = vault.length
+  const words = useWords()
   const last = journal.at(-1)
   return (
     <div className="screen mind">
@@ -23,19 +25,36 @@ export function Mind({ userId }: { userId: string }) {
 
       <Shuffle userId={userId} today={today} weekday={now.getDay()} />
 
-      <button className="card journal-card" onClick={() => navigate('/journal')}>
-        <div className="row-head">
-          <span className="ov">Journal · today</span>
-          {journal.length > 0 && <span className="muted small">{journal.length} {journal.length === 1 ? 'entry' : 'entries'}</span>}
-        </div>
-        <span className="journal-prompt">How'd today go?</span>
-        {last && <span className="dest">Last entry {new Date(last.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
-      </button>
+      <div className="card journal-card">
+        <button className="journal-open" onClick={() => navigate('/journal')}>
+          <div className="row-head">
+            <span className="ov">Journal · today</span>
+            {journal.length > 0 && <span className="muted small">{journal.length} {journal.length === 1 ? 'entry' : 'entries'}</span>}
+          </div>
+          <span className="journal-prompt">How'd today go?</span>
+          {last && <span className="dest">Last entry {new Date(last.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
+        </button>
+        <TodaysWords words={words.todays} today={words.today} />
+      </div>
 
       {thoughts.length > 0 && (
         <section className="section tight">
           <div className="row-head" style={{ alignItems: 'center' }}><h2 className="ov">Thoughts</h2><button className="link-btn" onClick={() => navigate('/thoughts')}>All</button></div>
           {thoughts.map((t) => <ThoughtRow key={t.id} t={t} today={today} showDay />)}
+        </section>
+      )}
+
+      {words.all.some((w) => w.word_status !== 'dropped') && (
+        <section className="section tight">
+          <div className="row-head" style={{ alignItems: 'center' }}><h2 className="ov">Words</h2><button className="link-btn" onClick={() => navigate('/words')}>All</button></div>
+          {words.all.filter((w) => w.word_status !== 'dropped').slice(0, 3).map((w) => (
+            <div key={w.id} className="th">
+              <button className="th-main" onClick={() => navigate('/words', `?id=${w.id}`)}>
+                <span className="tag" style={{ color: w.word_status === 'used' ? 'var(--muted)' : '#c9b8e8' }}>{[w.word_status === 'used' ? 'Used' : 'Learn', w.parent].filter(Boolean).join(' · ')}</span>
+                <span className="th-title">{w.title}</span>
+              </button>
+            </div>
+          ))}
         </section>
       )}
 

@@ -1,4 +1,6 @@
 import { back, param, replace } from '../router'
+import { saveWord } from '../words/data'
+import { typedWord } from '../words/rules'
 import { Recorder } from './Recorder'
 import { saveCapture, saveTypedCapture } from './queue'
 import { isJustUrl } from '../vault/data'
@@ -20,8 +22,10 @@ export function CaptureScreen({ userId }: { userId: string }) {
       {...(journal && { title: "How'd today go?" })}
       onCancel={() => (first ? replace('/') : back('/'))}
       onType={async (text) => {
-        // A pasted link goes to the Vault; anything else is sorted like a recording.
+        // A pasted link goes to the Vault, "word: reticent" to Words; anything else is sorted like a recording.
         if (!journal && isJustUrl(text)) return replace('/share', `?url=${encodeURIComponent(text)}`)
+        const word = !journal && typedWord(text)
+        if (word) return replace('/words', `?id=${await saveWord(userId, word)}`)
         replace('/review', `?id=${await saveTypedCapture(userId, text, journal ? 'journal' : null)}`)
       }}
       onFinish={async (r) => {

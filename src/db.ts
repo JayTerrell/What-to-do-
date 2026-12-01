@@ -49,6 +49,10 @@ const entries = new Table(
     pinned_to: column.text, // entry id of a task or project
     labels_fixed: column.integer,
     shuffled_on: column.text, // day it was last in the Vault shuffle (0011)
+    // Words (0012)
+    word_status: column.text, // queue | learning | used | dropped
+    word_since: column.text, // day it first came up in the daily two
+    word_answered: column.text, // day you last tapped "Not yet"
   },
   { indexes: { kind: ['kind'] } },
 )
@@ -123,6 +127,9 @@ export type Entry = {
   pinned_to: string | null
   labels_fixed: number
   shuffled_on: string | null
+  word_status: string | null
+  word_since: string | null
+  word_answered: string | null
 }
 
 export const db = new PowerSyncDatabase({

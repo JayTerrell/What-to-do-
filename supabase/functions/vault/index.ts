@@ -2,6 +2,7 @@
 // Labels one saved item at save time: reads the link (title, description, article text; YouTube via oEmbed),
 // then Gemma (Venice, Private) sets format, topic, purpose, a clean title and 2-3 key points.
 // Secrets (passwords, API keys) are flagged and never labeled or stored.
+// Also looks up Words: {define: "reticent", sentence?} -> {definition, examples} (a plain definition and 1-2 example sentences).
 
 const VENICE_URL = 'https://api.venice.ai/api/v1/chat/completions'
 const MODEL = 'google-gemma-4-31b-it'
@@ -71,12 +72,56 @@ const RULES = `You label one item someone saved to their personal knowledge Vaul
 - key_points: 2 or 3 short points taken ONLY from the given content. If the content is just a title, give fewer points or none. Never invent.
 Follow the examples of labels they corrected.`
 
+const DEFINE_RULES = `You explain one English word or phrase to a reader who met it in a book. Return JSON only:
+{"definition": "...", "examples": ["...", "..."]}
+- definition: one short plain sentence, the meaning that fits their sentence if one is given. No part-of-speech labels, no etymology.
+- examples: two short everyday sentences that use the word naturally, as someone might say it at work or with friends.`
+
+/** Ask Gemma (Venice, Private) for JSON; tries structured output first, then plain. Null if it does not answer. */
+async function gemma(key: string, system: string, content: string, maxTokens: number): Promise<Record<string, unknown> | { error: string } | null> {
+  const t0 = Date.now()
+  for (const structured of [true, false]) {
+    try {
+      const res = await fetch(VENICE_URL, {
+        method: 'POST',
+        signal: AbortSignal.timeout(25_000),
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: MODEL, temperature: 0.2, max_tokens: maxTokens,
+          messages: [{ role: 'system', content: system }, { role: 'user', content }],
+          ...(structured
+            ? { response_format: { type: 'json_object' }, venice_parameters: { include_venice_system_prompt: false, disable_thinking: true, strip_thinking_response: true } }
+            : { venice_parameters: { include_venice_system_prompt: false } }),
+        }),
+      })
+      const body = await res.text()
+      console.log(JSON.stringify({ structured, status: res.status, ms: Date.now() - t0 }))
+      if (res.status === 401 || res.status === 402) return { error: `Venice ${res.status}` }
+      if (!res.ok) continue
+      const c = String(JSON.parse(body).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '')
+      return JSON.parse(c.slice(c.indexOf('{'), c.lastIndexOf('}') + 1))
+    } catch (e) {
+      console.log(JSON.stringify({ structured, error: String(e) }))
+    }
+  }
+  return null
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const key = Deno.env.get('VENICE_API_KEY')
   if (!key) return json({ error: 'VENICE_API_KEY is not set' }, 500)
-  const { url, text, why, topics = [], examples = [] } = await req.json().catch(() => ({}))
+  const { url, text, why, topics = [], examples = [], define, sentence } = await req.json().catch(() => ({}))
+
+  // Words: a definition and two example sentences.
+  if (typeof define === 'string' && define.trim()) {
+    const out = await gemma(key, DEFINE_RULES, `Word: ${define.trim().slice(0, 80)}\nTheir sentence: ${typeof sentence === 'string' ? sentence.slice(0, 400) : 'none'}`, 300)
+    if (!out) return json({ error: 'Gemma did not answer' }, 502)
+    if ('error' in out) return json(out, 502)
+    const examples = Array.isArray(out.examples) ? out.examples.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 2) : []
+    return json({ definition: String(out.definition ?? '').trim(), examples })
+  }
   if (looksSecret(`${url ?? ''} ${text ?? ''}`)) return json({ secret: true })
 
   // Read the link: YouTube oEmbed for videos, the page itself otherwise. Short time limits; labeling still works without it.
@@ -106,31 +151,9 @@ Page text: ${page.text || 'none'}
 Existing topics: ${topics.join(', ') || 'none'}
 Labels they corrected before: ${JSON.stringify(examples).slice(0, 2000)}`
 
-  const t0 = Date.now()
-  for (const structured of [true, false]) {
-    try {
-      const res = await fetch(VENICE_URL, {
-        method: 'POST',
-        signal: AbortSignal.timeout(25_000),
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: MODEL, temperature: 0.2, max_tokens: 700,
-          messages: [{ role: 'system', content: RULES }, { role: 'user', content }],
-          ...(structured
-            ? { response_format: { type: 'json_object' }, venice_parameters: { include_venice_system_prompt: false, disable_thinking: true, strip_thinking_response: true } }
-            : { venice_parameters: { include_venice_system_prompt: false } }),
-        }),
-      })
-      const body = await res.text()
-      console.log(JSON.stringify({ structured, status: res.status, ms: Date.now() - t0 }))
-      if (res.status === 401 || res.status === 402) return json({ error: `Venice ${res.status}` }, 502)
-      if (!res.ok) continue
-      const c = String(JSON.parse(body).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '')
-      const labels = clean(JSON.parse(c.slice(c.indexOf('{'), c.lastIndexOf('}') + 1)), topics)
-      return json({ ...labels, title: labels.title || page.title || text || url, source: page.site || safeHost(url ?? '') || null })
-    } catch (e) {
-      console.log(JSON.stringify({ structured, error: String(e) }))
-    }
-  }
-  return json({ error: 'Gemma did not answer' }, 502)
+  const out = await gemma(key, RULES, content, 700)
+  if (!out) return json({ error: 'Gemma did not answer' }, 502)
+  if ('error' in out) return json(out, 502)
+  const labels = clean(out, topics)
+  return json({ ...labels, title: labels.title || page.title || text || url, source: page.site || safeHost(url ?? '') || null })
 })

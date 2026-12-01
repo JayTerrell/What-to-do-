@@ -5,7 +5,7 @@
 const VENICE_URL = 'https://api.venice.ai/api/v1/chat/completions'
 const MODEL = 'google-gemma-4-31b-it'
 
-const KINDS = ['action', 'project', 'project_item', 'list_item', 'intention', 'thought', 'journal', 'vault'] as const
+const KINDS = ['action', 'project', 'project_item', 'list_item', 'intention', 'thought', 'journal', 'vault', 'word'] as const
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -26,11 +26,12 @@ Kinds:
 - thought: anything else on their mind. thought_kind = observation, realization, frustration, worry, idea or plan. parent = the existing project or intention it is about, if clearly about one, else null.
 - journal: reflection on how their day went, or anything after "journal:".
 - vault: a link or piece of knowledge to save ("save this video"). url if one is said.
+- word: a vocabulary word to learn, said after "word" or "new word" ("word: reticent", "new word laconic from Dune"). title = the word only, lowercase unless a proper noun. parent = the book they met it in, if said (reuse a title from the Books list when it fits). original = the sentence they met it in, if they read one out, else null.
 
 Rules:
 - Reuse an existing parent name from the provided lists when it fits; otherwise make a short new one.
 - title: short, in their words, no trailing period. For thought: a one-line summary.
-- original: only for thought and journal: the exact words from the transcript for this item, unchanged (keep filler and mistakes).
+- original: only for thought and journal: the exact words from the transcript for this item, unchanged (keep filler and mistakes). For word: the sentence they met it in, if said.
 - mood: only for thought and journal: how the words feel, from -2 (very negative) to 2 (very positive), 0 neutral. Judge only what was said.
 - body: only for thought and journal. Their words, cleaned up faithfully: fix grammar, punctuation and capitalization, remove filler (um, like, you know), false starts and accidental repeats, split long rambles into paragraphs. Never summarize, shorten, reorder, add, soften or interpret. Keep slang and voice. Mark an unclear word as [?].
 - question: only when an item could reasonably be two kinds. Give the best guess as kind and set question to the two kinds, best guess first. At most 2 questions in total. Otherwise null.
@@ -102,7 +103,7 @@ function parse(content: string): Item[] {
         url: i.url?.trim() || null,
         item_type: i.kind === 'project_item' && ['task', 'idea', 'note'].includes(i.item_type ?? '') ? i.item_type : i.kind === 'project_item' ? 'task' : null,
         done: i.kind === 'list_item' ? i.done === true : null,
-        original: mind(i.kind) ? i.original?.trim() || null : null,
+        original: mind(i.kind) || i.kind === 'word' ? i.original?.trim() || null : null,
         mood: mind(i.kind) && Number.isFinite(i.mood) ? Math.max(-2, Math.min(2, Math.round(Number(i.mood)))) : null,
         thought_kind: i.kind === 'thought' && THOUGHT_KINDS.includes(i.thought_kind ?? '') ? i.thought_kind : i.kind === 'thought' ? 'observation' : null,
         question: q,

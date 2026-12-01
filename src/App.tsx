@@ -8,6 +8,7 @@ import { Shell } from './shell/Shell'
 import { useDesktop } from './shell/useMediaQuery'
 import { ConfirmHost } from './shell/confirm'
 import { Chat, Mind } from './screens/screens'
+import { WordsScreen } from './words/WordsScreen'
 import { WeekScreen } from './week/WeekScreen'
 import { LifeScreen } from './life/LifeScreen'
 import { SeasonRoute } from './season/SeasonScreens'
@@ -87,6 +88,7 @@ function Signed({ session }: { session: Session }) {
       case '/area': return <AreaScreen key={location.search} />
       case '/list': return <ListScreen key={location.search} />
       case '/thoughts': return <ThoughtsScreen />
+      case '/words': return <WordsScreen key={location.search} />
       case '/journal': return <JournalScreen key={location.search} />
       case '/season': return <SeasonRoute key={location.search} userId={uid} />
       case '/vault': return <VaultScreen userId={uid} />
