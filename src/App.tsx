@@ -10,6 +10,10 @@ import { Chat, Life, Mind, Week } from './screens/screens'
 import { TodayScreen } from './today/TodayScreen'
 import { CaptureScreen } from './capture/CaptureScreen'
 import { ReviewScreen } from './capture/ReviewScreen'
+import { Onboarding } from './profile/Onboarding'
+import { Settings } from './profile/Settings'
+import { useProfile } from './profile/profile'
+import { useFirstSync } from './useSyncState'
 import { startQueue } from './capture/queue'
 import { You } from './screens/You'
 
@@ -45,12 +49,22 @@ export default function App() {
 
 function Signed({ session }: { session: Session }) {
   const route = useRoute()
+  const profile = useProfile()
+  const synced = useFirstSync()
   const meta = session.user.user_metadata as { full_name?: string; name?: string }
-  const name = (meta.full_name || meta.name || '').split(' ')[0]
+  const googleName = (meta.full_name || meta.name || '').split(' ')[0]
+  const name = profile?.name || googleName
+
+  // First run: once this device has synced and there is still no finished setup, show onboarding.
+  // (Waiting for the first sync keeps it from showing on a new device before your profile arrives.)
+  if (synced && profile !== undefined && !profile?.onboarded_at && route !== '/capture' && route !== '/review') {
+    return <Onboarding userId={session.user.id} googleName={googleName} />
+  }
 
   if (route === '/capture') return <CaptureScreen userId={session.user.id} />
   if (route === '/review') return <ReviewScreen userId={session.user.id} />
   if (route === '/chat') return <Chat />
+  if (route === '/settings') return <Settings userId={session.user.id} />
   return (
     <Shell route={route}>
       {route === '/' && <TodayScreen />}

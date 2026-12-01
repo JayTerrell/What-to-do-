@@ -2,8 +2,8 @@ import { useEffect, useState, type AnchorHTMLAttributes } from 'react'
 
 // Tiny path router: history API, no dependency. Offline deep links work because the
 // service worker serves index.html for every navigation (navigateFallback).
-export type Route = '/' | '/week' | '/life' | '/mind' | '/you' | '/capture' | '/review' | '/chat'
-const ROUTES: Route[] = ['/', '/week', '/life', '/mind', '/you', '/capture', '/review', '/chat']
+export type Route = '/' | '/week' | '/life' | '/mind' | '/you' | '/capture' | '/review' | '/chat' | '/settings'
+const ROUTES: Route[] = ['/', '/week', '/life', '/mind', '/you', '/capture', '/review', '/chat', '/settings']
 
 const current = (): Route => {
   const p = window.location.pathname.replace(/\/+$/, '') || '/'
@@ -31,13 +31,14 @@ export function back(fallback: Route = '/') {
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState(current)
+  // Track the whole location so a change in the query (e.g. /settings?edit=payday) re-renders too.
+  const [, setHref] = useState(() => window.location.pathname + window.location.search)
   useEffect(() => {
-    const on = () => setRoute(current())
+    const on = () => setHref(window.location.pathname + window.location.search)
     window.addEventListener('popstate', on)
     return () => window.removeEventListener('popstate', on)
   }, [])
-  return route
+  return current()
 }
 
 export function Link({ to, ...rest }: { to: Route } & AnchorHTMLAttributes<HTMLAnchorElement>) {

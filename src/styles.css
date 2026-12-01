@@ -250,3 +250,52 @@ input { font: inherit; }
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field input { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: var(--card); color: var(--text); font: 500 15px var(--sans); width: 100%; }
 .check { position: relative; } .check::before { content: ""; position: absolute; inset: -11px; } /* 44px touch target */
+
+/* Payday card (Main board) */
+.payday { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.payday-text { display: flex; flex-direction: column; gap: 4px; }
+.payday .ov { font-size: 10px; }
+.payday-date { font: 500 17px var(--display); }
+.payday-in { font: 500 22px var(--display); color: var(--green); }
+.tl-row.quiet { color: var(--muted); }
+.tl-row.quiet .tl-time { color: var(--muted); }
+
+/* Onboarding and settings steps (onboarding boards) */
+.onb-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 20px 0; min-height: 60px; }
+.icon-btn { background: none; border: 0; color: var(--text); font-size: 20px; min-width: 44px; min-height: 44px; padding: 0; text-align: left; }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 7px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); }
+.dots span.on { width: 22px; background: var(--sky); }
+.onb-body { gap: 22px; padding-top: 12px; }
+.onb-head { display: flex; flex-direction: column; gap: 8px; }
+.onb .lead { font-size: 30px; line-height: 1.15; }
+.welcome-body { justify-content: center; gap: 22px; }
+.big-mark { width: 56px; height: 56px; border-radius: 18px; }
+.day-row { display: flex; gap: 8px; }
+.day { flex: 1; aspect-ratio: 1; max-width: 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: none; color: var(--text); font: 700 14px var(--sans); }
+.day.on { border: 0; background: linear-gradient(135deg, #8fd3e8, #a8c7bd); color: #0b1113; }
+.radio-list { display: flex; flex-direction: column; gap: 10px; }
+.radio { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--text); font: 500 16px var(--sans); text-align: left; }
+.radio.on { border-color: rgba(143,211,232,.6); background: rgba(143,211,232,.08); }
+.radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); flex: none; }
+.radio.on .radio-dot { border-color: var(--sky); box-shadow: inset 0 0 0 4px #0c1013; background: var(--sky); }
+.cal { display: flex; flex-direction: column; gap: 14px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cal-title { font: 500 17px var(--display); }
+.round-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); text-align: center; font-size: 18px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 4px; justify-items: center; }
+.cal-dow { font: 700 11px var(--sans); color: var(--faint); padding-bottom: 4px; }
+.cal-day { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--text); font: 500 15px var(--sans); }
+.cal-day:disabled { color: rgba(255,255,255,.25); }
+.cal-day.today { border: 1px solid rgba(255,255,255,.4); }
+.cal-day.on { background: linear-gradient(135deg, #8fd3e8, #a8c7bd); color: #0b1113; font-weight: 700; }
+.preview { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
+.preview-dates { font: 500 15px var(--display); }
+
+/* Settings (Settings board) */
+.settings-title { font-size: 28px; flex: 1; }
+.settings { gap: 22px; padding-top: 8px; }
+.set-group { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; color: var(--text); font: 500 15px var(--sans); text-align: left; text-decoration: none; }
+.set-row:last-child { border-bottom: 0; }
+.set-value { color: var(--muted); font-size: 14px; white-space: nowrap; }

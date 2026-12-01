@@ -12,3 +12,6 @@ streams:
   my_entries:
     auto_subscribe: true
     query: SELECT * FROM entries WHERE user_id = auth.user_id()
+  my_profile:
+    auto_subscribe: true
+    query: SELECT * FROM profile WHERE id = auth.user_id()

@@ -15,7 +15,15 @@ const clock = (ms: number) => {
  * Record screen. Nothing records until the middle button is tapped, and nothing is saved
  * until "That's everything". Cancel throws the recording away without asking.
  */
-export function Recorder({ onCancel, onFinish }: { onCancel: () => void; onFinish: (r: Recording) => void }) {
+export function Recorder({ onCancel, onFinish, cancelLabel = 'Cancel', title, sub, footnote }: {
+  onCancel: () => void
+  onFinish: (r: Recording) => void
+  cancelLabel?: string
+  /** Optional heading, used by onboarding's first brain dump. */
+  title?: string
+  sub?: string
+  footnote?: string
+}) {
   const [state, setState] = useState<State>('ready')
   const [elapsed, setElapsed] = useState(0)
   const rec = useRef<Rec | null>(null)
@@ -90,10 +98,16 @@ export function Recorder({ onCancel, onFinish }: { onCancel: () => void; onFinis
     <div className="capture">
       <div className="glow strong" aria-hidden="true" />
       <header className="capture-top">
-        <button className="back-link" onClick={onCancel}>Cancel</button>
+        <button className="back-link" onClick={onCancel}>{cancelLabel}</button>
       </header>
 
       <div className="capture-body recorder">
+        {title && (
+          <div className="onb-head">
+            <h1 className="lead">{title}</h1>
+            {sub && <p className="muted">{sub}</p>}
+          </div>
+        )}
         {state === 'blocked' ? (
           <h1 className="lead">Microphone is blocked. Allow it in your browser settings, then try again.</h1>
         ) : (
@@ -117,8 +131,9 @@ export function Recorder({ onCancel, onFinish }: { onCancel: () => void; onFinis
         )}
       </div>
 
-      <footer className="capture-foot">
+      <footer className="capture-foot column">
         <button className="primary tall" disabled={state === 'ready' || state === 'blocked'} onClick={finish}>That's everything</button>
+        {footnote && <span className="muted small center">{footnote}</span>}
       </footer>
     </div>
   )

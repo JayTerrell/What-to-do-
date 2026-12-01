@@ -36,7 +36,20 @@ const entries = new Table(
   { indexes: { kind: ['kind'] } },
 )
 
-export const schema = new Schema({ items, captures, entries })
+// Rhythm and payday (supabase/migrations/0005_profile.sql). One row, id = user id. See src/profile/.
+const profile = new Table({
+  name: column.text,
+  work_days: column.text,
+  work_start: column.text,
+  work_end: column.text,
+  checkin: column.text,
+  pay_cadence: column.text,
+  pay_next: column.text,
+  pay_days: column.text,
+  onboarded_at: column.text,
+})
+
+export const schema = new Schema({ items, captures, entries, profile })
 
 export type Capture = {
   id: string
