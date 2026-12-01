@@ -6,7 +6,9 @@ import { configured, signInWithGoogle, supabase } from './supabase'
 import { useRoute } from './router'
 import { Shell } from './shell/Shell'
 import { ConfirmHost } from './shell/confirm'
-import { Chat, Life, Mind, Week } from './screens/screens'
+import { Chat, Mind, Week } from './screens/screens'
+import { LifeScreen } from './life/LifeScreen'
+import { AreaScreen, ListScreen, ProjectScreen } from './life/Detail'
 import { TodayScreen } from './today/TodayScreen'
 import { CaptureScreen } from './capture/CaptureScreen'
 import { ReviewScreen } from './capture/ReviewScreen'
@@ -65,11 +67,14 @@ function Signed({ session }: { session: Session }) {
   if (route === '/review') return <ReviewScreen userId={session.user.id} />
   if (route === '/chat') return <Chat />
   if (route === '/settings') return <Settings userId={session.user.id} />
+  if (route === '/project') return <ProjectScreen key={location.search} userId={session.user.id} />
+  if (route === '/area') return <AreaScreen key={location.search} />
+  if (route === '/list') return <ListScreen key={location.search} />
   return (
     <Shell route={route}>
       {route === '/' && <TodayScreen />}
       {route === '/week' && <Week />}
-      {route === '/life' && <Life />}
+      {route === '/life' && <LifeScreen />}
       {route === '/mind' && <Mind />}
       {route === '/you' && <You email={session.user.email ?? ''} name={name} />}
     </Shell>

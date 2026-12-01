@@ -3,6 +3,7 @@
 
 export type TodayItem = {
   id: string
+  kind?: 'action' | 'project_item' // project tasks show on Today once you choose Do today
   title: string
   parent: string | null
   due: string | null
@@ -27,8 +28,20 @@ export const addDays = (day: string, n: number) => {
  */
 export function onToday(e: TodayItem, now: Date) {
   const today = dayOf(now)
-  if (e.done) return !!e.done_at && dayOf(new Date(e.done_at)) === today
+  // Checked off today stays crossed out until tomorrow, if it was on Today (it had a day).
+  if (e.done) return !!e.done_at && dayOf(new Date(e.done_at)) === today && !!e.due
+  if (e.kind === 'project_item' && carriedDays(e, now) >= PROJECT_ROLLOVER_DAYS) return false
   return !!e.due && e.due <= addDays(today, 7)
+}
+
+/** A project task left undone on Today this many days goes back to its project. */
+export const PROJECT_ROLLOVER_DAYS = 3
+
+/** How many days an undone item has been carried past its day (0 if not carried). */
+export function carriedDays(e: Pick<TodayItem, 'due' | 'done'>, now: Date) {
+  if (e.done || !e.due) return 0
+  const ms = new Date(`${dayOf(now)}T12:00:00`).getTime() - new Date(`${e.due}T12:00:00`).getTime()
+  return Math.max(0, Math.round(ms / 86_400_000))
 }
 
 /** Carried over from an earlier day: it rolls forward to today, without its old clock time. */

@@ -299,3 +299,28 @@ input { font: inherit; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; color: var(--text); font: 500 15px var(--sans); text-align: left; text-decoration: none; }
 .set-row:last-child { border-bottom: 0; }
 .set-value { color: var(--muted); font-size: 14px; white-space: nowrap; }
+
+/* Life (Life + Project boards) */
+button.card.proj, button.tile, button.lchip { text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+button.card.proj { width: 100%; }
+button.lchip { border: 0; }
+.detail { gap: 20px; padding-top: 8px; }
+.proj-progress { display: flex; flex-direction: column; gap: 8px; margin-top: -8px; }
+.pickup { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-align: left; color: var(--text); font: inherit; border-color: rgba(143,211,232,.25); }
+.pickup .ov { color: var(--sky); }
+.pickup-title { font-weight: 700; font-size: 17px; }
+.rows { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.lrow { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px 8px 16px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.lrow:last-child { border-bottom: 0; }
+.lrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 6px 0; border: 0; background: none; text-align: left; color: var(--text); font: inherit; }
+.lrow-title { font-size: 15px; }
+.lrow.is-done .lrow-title { text-decoration: line-through; opacity: .55; }
+.check.round { border-radius: 50%; }
+.lrow .check.on { background: var(--green); border-color: var(--green); }
+.lrow .x { min-width: 36px; min-height: 36px; font-size: 18px; opacity: .6; margin-right: -6px; }
+.note { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; }
+.note-title { font-size: 15px; }
+.pill.status { min-height: 32px; padding: 0 12px; font-size: 12px; color: var(--sky); border-color: rgba(143,211,232,.4); }
+.pill.status.read { color: var(--green); border-color: rgba(98,194,164,.4); }
+.delete-group { align-self: flex-start; margin-top: 12px; color: var(--muted); }
+button.lchip { font-size: 13px; }

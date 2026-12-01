@@ -20,8 +20,8 @@ const RULES = `You file a person's spoken brain dump into a life organizer. Spli
 Kinds:
 - action: one step that can be finished in one sitting ("I need to call NTTA"). parent = the life area it belongs to (e.g. Car, Apartment, Health, Money, Work, Family). due = date if one is said or clearly implied ("today", "Friday", "this week" = the coming Sunday), else null. time = clock time if said ("at 12:15" = 12:15, "at 3" = 15:00 unless it is clearly morning), or a clear part of day ("morning" = 09:00, "lunch" = 12:00, "afternoon" = 14:00, "evening" = 18:00, "tonight" = 20:00), else null. A time with no day means today.
 - project: something wanted with a finish line, bigger than one sitting ("I want to redo the kitchen"). title = the project name.
-- project_item: a step or thing to get for a project ("add a rug for the living room" -> parent "Refurnish apartment"). parent = project name.
-- list_item: something for a collection to draw from (books, films, music, places). parent = the list name, e.g. "Japanese jazz".
+- project_item: something for a project. parent = project name. item_type = "task" for a step or thing to get ("add a rug for the living room" -> parent "Refurnish apartment"), "idea" for an idea or maybe ("idea for the kitchen: open shelves", "maybe an air fryer"), "note" for information to remember about it ("note for the kitchen: the counter is 84 inches").
+- list_item: something for a collection to draw from (books, films, music, places). parent = the list name, e.g. "Japanese jazz". Books go in the list "Books": title = the book title only. done = true if they finished it ("finished Dune", "I read Dune"), false if they are reading it or want to.
 - intention: a way they want to live, no checklist ("I want to get out more").
 - thought: anything else on their mind (observation, realization, frustration, idea).
 - journal: reflection on how their day went, or anything after "journal:".
@@ -44,7 +44,7 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['kind', 'title', 'body', 'parent', 'due', 'time', 'url', 'question'],
+        required: ['kind', 'title', 'body', 'parent', 'due', 'time', 'url', 'item_type', 'done', 'question'],
         properties: {
           kind: { type: 'string', enum: KINDS },
           title: { type: 'string' },
@@ -53,6 +53,8 @@ const SCHEMA = {
           due: { type: ['string', 'null'], description: 'YYYY-MM-DD' },
           time: { type: ['string', 'null'], description: 'HH:MM, 24-hour' },
           url: { type: ['string', 'null'] },
+          item_type: { type: ['string', 'null'], enum: ['task', 'idea', 'note', null] },
+          done: { type: ['boolean', 'null'] },
           question: { type: ['array', 'null'], items: { type: 'string', enum: KINDS } },
         },
       },
@@ -60,7 +62,7 @@ const SCHEMA = {
   },
 }
 
-type Item = { kind: string; title: string; body: string | null; parent: string | null; due: string | null; time: string | null; url: string | null; question: string[] | null }
+type Item = { kind: string; title: string; body: string | null; parent: string | null; due: string | null; time: string | null; url: string | null; item_type: string | null; done: boolean | null; question: string[] | null }
 
 function parse(content: string): Item[] {
   const text = content.replace(/<think>[\s\S]*?<\/think>/g, '')
@@ -82,6 +84,8 @@ function parse(content: string): Item[] {
         due: /^\d{4}-\d{2}-\d{2}$/.test(i.due ?? '') ? i.due : null,
         time: i.kind === 'action' && /^\d{2}:\d{2}$/.test(i.time ?? '') ? i.time : null,
         url: i.url?.trim() || null,
+        item_type: i.kind === 'project_item' && ['task', 'idea', 'note'].includes(i.item_type ?? '') ? i.item_type : i.kind === 'project_item' ? 'task' : null,
+        done: i.kind === 'list_item' ? i.done === true : null,
         question: q,
       }
     })
@@ -101,6 +105,7 @@ Deno.serve(async (req) => {
 Existing areas: ${(parents?.areas ?? []).join(', ') || 'none'}
 Existing projects: ${(parents?.projects ?? []).join(', ') || 'none'}
 Existing lists: ${(parents?.lists ?? []).join(', ') || 'none'}
+Books already listed: ${(parents?.books ?? []).join(', ') || 'none'}
 
 Transcript:
 ${transcript}`

@@ -32,6 +32,8 @@ const entries = new Table(
     url: column.text,
     done: column.integer,
     done_at: column.text, // when it was checked off (Today keeps it crossed out until tomorrow)
+    item_type: column.text, // project items: task (default) | idea | note
+    opened_at: column.text, // projects: when you last opened it ("Added since your last visit")
   },
   { indexes: { kind: ['kind'] } },
 )
@@ -73,6 +75,8 @@ export type Entry = {
   url: string | null
   done: number
   done_at: string | null
+  item_type: 'task' | 'idea' | 'note' | null
+  opened_at: string | null
 }
 
 export const db = new PowerSyncDatabase({

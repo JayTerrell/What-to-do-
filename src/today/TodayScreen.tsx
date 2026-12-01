@@ -19,7 +19,7 @@ const toggle = (e: TodayItem) =>
 function Card({ e, now, onEdit }: { e: TodayItem; now: Date; onEdit: (e: TodayItem) => void }) {
   const c = countdown(e, now)
   const time = shownTime(e, now)
-  const meta = [time && clock(time), e.parent].filter(Boolean).join(' · ')
+  const meta = [time && clock(time), e.kind === 'project_item' ? `Project · ${e.parent}` : e.parent].filter(Boolean).join(' · ')
   return (
     <div className={`card task${e.done ? ' is-done' : ''}${c?.tone === 'final' ? ' is-final' : ''}`}>
       <button className={`check${e.done ? ' on' : ''}`} aria-label={e.done ? `Mark ${e.title} not done` : `Mark ${e.title} done`} aria-pressed={!!e.done} onClick={() => toggle(e)}>
@@ -42,7 +42,7 @@ export function TodayScreen() {
   const [editing, setEditing] = useState<TodayItem | null>(null)
   // Candidates: dated open actions, plus anything checked off since yesterday. rules.ts decides the rest.
   const items = useQuery<TodayItem>(
-    "SELECT id, title, parent, due, time, done, done_at, created_at FROM entries WHERE kind = 'action' AND ((done = 0 AND (due IS NOT NULL OR time IS NOT NULL)) OR done_at >= ?)",
+    "SELECT id, kind, title, parent, due, time, done, done_at, created_at FROM entries WHERE (kind = 'action' OR (kind = 'project_item' AND IFNULL(item_type, 'task') = 'task')) AND ((done = 0 AND (due IS NOT NULL OR time IS NOT NULL)) OR done_at >= ?)",
     [addDays(dayOf(now), -1)],
   )
   const profile = useProfile()

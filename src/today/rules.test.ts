@@ -23,6 +23,9 @@ describe('what shows on Today', () => {
     expect(onToday(item({ due: '2026-12-01', done: 1, done_at: '2026-12-01T09:00:00' }), now)).toBe(true)
     expect(onToday(item({ due: '2026-11-30', done: 1, done_at: '2026-11-30T09:00:00' }), now)).toBe(false)
   })
+  it('something checked off elsewhere (no day, never on Today) does not appear on Today', () => {
+    expect(onToday(item({ kind: 'project_item', due: null, done: 1, done_at: '2026-12-01T09:00:00' }), now)).toBe(false)
+  })
 })
 
 describe('ranking and Focus', () => {
@@ -77,6 +80,15 @@ describe('rolling forward', () => {
     expect(countdown(missed, now)).toEqual({ text: '13h 59m', tone: 'live' }) // due by end of today
     expect(timeline([missed], now)).toEqual([])
     expect(summary([missed], now)).toBe('One thing today. Nearest: Call NTTA, due today.')
+  })
+})
+
+describe('project tasks on Today', () => {
+  it('a project task put on a day shows on Today, and goes back to its project after 3 days undone', () => {
+    expect(onToday(item({ kind: 'project_item', due: '2026-12-01' }), now)).toBe(true)
+    expect(onToday(item({ kind: 'project_item', due: '2026-11-29' }), now)).toBe(true) // carried 2 days
+    expect(onToday(item({ kind: 'project_item', due: '2026-11-28' }), now)).toBe(false) // 3 days: back to Life
+    expect(onToday(item({ kind: 'action', due: '2026-11-20' }), now)).toBe(true) // actions just roll forward
   })
 })
 
