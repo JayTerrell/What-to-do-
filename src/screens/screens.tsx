@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
 import { db, type Entry } from '../db'
-import { back, Link } from '../router'
-import { useDesktop } from '../shell/useMediaQuery'
-import { today } from '../shell/date'
+import { back } from '../router'
 import { useQuery } from '../useQuery'
 import { confirmDelete } from '../shell/confirm'
 
@@ -21,7 +19,6 @@ const X = ({ label, onClick }: { label: string; onClick: () => void }) => (
   <button className="x" aria-label={`Delete ${label}`} onClick={onClick}>×</button>
 )
 
-const weekday = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -31,36 +28,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="ov">{title}</h2>
       {children}
     </section>
-  )
-}
-
-const toggle = (e: Entry) => db.execute('UPDATE entries SET done = ? WHERE id = ?', [e.done ? 0 : 1, e.id])
-
-export function Today() {
-  const desktop = useDesktop()
-  const focus = useQuery<Entry>(
-    "SELECT * FROM entries WHERE kind = 'action' AND done = 0 ORDER BY due IS NULL, due, created_at",
-  )
-  return (
-    <div className="screen">
-      {!desktop && <Link to="/week" className="week-link">{today()} <span aria-hidden="true">▸ Week</span></Link>}
-      {focus.length > 0 && (
-        <Section title="Focus">
-          {focus.map((e) => (
-            <div key={e.id} className="card task">
-              <button className="check" aria-label={`Mark ${e.title} done`} onClick={() => toggle(e)} />
-              <div className="task-text">
-                <span className="rtitle">{e.title}</span>
-                {(e.parent || e.due) && (
-                  <span className="dest">{[e.due && `due ${weekday(e.due)}`, e.parent].filter(Boolean).join(' · ')}</span>
-                )}
-              </div>
-              <X label={e.title} onClick={() => remove(e)} />
-            </div>
-          ))}
-        </Section>
-      )}
-    </div>
   )
 }
 

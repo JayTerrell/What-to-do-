@@ -6,7 +6,8 @@ import { configured, signInWithGoogle, supabase } from './supabase'
 import { useRoute } from './router'
 import { Shell } from './shell/Shell'
 import { ConfirmHost } from './shell/confirm'
-import { Chat, Life, Mind, Today, Week } from './screens/screens'
+import { Chat, Life, Mind, Week } from './screens/screens'
+import { TodayScreen } from './today/TodayScreen'
 import { CaptureScreen } from './capture/CaptureScreen'
 import { ReviewScreen } from './capture/ReviewScreen'
 import { startQueue } from './capture/queue'
@@ -52,7 +53,7 @@ function Signed({ session }: { session: Session }) {
   if (route === '/chat') return <Chat />
   return (
     <Shell route={route}>
-      {route === '/' && <Today />}
+      {route === '/' && <TodayScreen />}
       {route === '/week' && <Week />}
       {route === '/life' && <Life />}
       {route === '/mind' && <Mind />}

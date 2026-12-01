@@ -72,7 +72,7 @@ async function route(id: string) {
   ])
   const today = new Date().toLocaleDateString('en-CA') + ' (' + new Date().toLocaleDateString('en-US', { weekday: 'long' }) + ')'
   const { data, error } = await supabase.functions.invoke<{ items: Proposed[] }>('route', {
-    body: { transcript: row.transcript ?? '', today, parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists } },
+    body: { transcript: row.transcript ?? '', today, now: new Date().toTimeString().slice(0, 5), parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists } },
     timeout: 75_000, // the function itself gives up after 3 x 20s
   })
   if (error || !data) throw new Error(await describe(error))
@@ -107,11 +107,14 @@ async function describe(error: unknown) {
 /** File a reviewed capture: one entry per proposed item, all saved on the device first. */
 export async function fileCapture(captureId: string, userId: string, items: Proposed[]) {
   const now = new Date().toISOString()
+  const today = new Date().toLocaleDateString('en-CA')
   await db.writeTransaction(async (tx) => {
     for (const i of items) {
+      const time = i.kind === 'action' ? (i.time ?? null) : null
+      const due = i.due ?? (time ? today : null) // a time with no day means today
       await tx.execute(
-        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, url, done) VALUES (uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-        [userId, captureId, now, i.kind, i.title, i.body, i.parent, i.due, i.url],
+        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, time, url, done) VALUES (uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+        [userId, captureId, now, i.kind, i.title, i.body, i.parent, due, time, i.url],
       )
     }
     await tx.execute("UPDATE captures SET status = 'filed' WHERE id = ?", [captureId])

@@ -7,6 +7,7 @@ export type Proposed = {
   body: string | null
   parent: string | null
   due: string | null // YYYY-MM-DD
+  time?: string | null // HH:MM; older route functions may not send it
   url: string | null
   question: [Kind, Kind] | null
 }
@@ -25,10 +26,21 @@ export const KIND: Record<Kind, { label: string; color: string }> = {
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })
 
-/** Where an item lands, e.g. "Today · due Thu · filed under Car". */
-export function destination(p: Pick<Proposed, 'kind' | 'parent' | 'due'>) {
+// Same rule as Today: dated within the next 7 days (or a time with no day, which means today).
+const landsOnToday = (due: string | null, time?: string | null) => {
+  if (!due) return !!time
+  const limit = new Date()
+  limit.setDate(limit.getDate() + 7)
+  return due <= limit.toLocaleDateString('en-CA')
+}
+
+const clock = (t: string) => new Date(`2000-01-01T${t}:00`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+
+/** Where an item lands, e.g. "Today · Thu 12:15 PM · filed under Car". */
+export function destination(p: Pick<Proposed, 'kind' | 'parent' | 'due' | 'time'>) {
+  const when = [p.due && day(p.due), p.time && clock(p.time)].filter(Boolean).join(' ')
   const parts: Record<Kind, (string | null | false)[]> = {
-    action: ['Today', p.due && `due ${day(p.due)}`, p.parent && `filed under ${p.parent}`],
+    action: [landsOnToday(p.due, p.time) ? 'Today' : 'Life', when && (p.time ? when : `due ${when}`), p.parent && `filed under ${p.parent}`],
     project: ['Life', 'new project'],
     project_item: ['Life', p.parent],
     list_item: ['Life', p.parent],
