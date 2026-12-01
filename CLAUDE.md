@@ -9,7 +9,7 @@ Spaces: Today, Life, Mind, You (profile). One mic captures everything; a review 
 
 ## Hard rules
 - **Offline always works.** App opens and is usable with no connection. Screens read from the on-device database, never straight from the server. Writes are saved locally first and queued. Never ship a feature that breaks this.
-- Private first: no hidden memory, chats deletable, never used for training. Journal audio is kept.
+- Private first: no hidden memory, chats deletable, never used for training. Audio is NOT kept (Jay, Dec 1): recordings are deleted from the device once transcribed; the transcript is the record.
 - No Spotsy/Assignly connections. Only a payday countdown: store dates only, never amounts. Onboarding picks cadence, then next payday date.
 - Calendar: Google Calendar API, read only.
 - Suggestions are due-date driven, not daily. Vault shuffle at most twice a week (Saturday plus one midweek). Rolled-over project items return to the Life list after 3 days.
@@ -21,9 +21,10 @@ Vite + React + TypeScript SPA, installable PWA (vite-plugin-pwa) · PowerSync (l
 Notes: Google OAuth "testing" mode expires tokens in 7 days, so run the personal project in production (unverified). Last-write-wins conflicts are fine (single user, append-only journal). PWA limits until native: no home screen widget, no pinned live countdown, no lock screen capture.
 
 ## Build plan
+Life Design is built LAST, after everything else is in place (Jay, Dec 1).
 1. **Foundations** (done Nov 18, except separate prod accounts): project, Supabase, Google sign-in, PowerSync, installable PWA shell, offline status dot, dev/prod environments. Done when the app installs, opens offline, and syncs a test item both ways.
 2. **v1 the loop:** onboarding + payday countdown, one mic with review screen, Today, Life, Seasons + weekly view, Google Calendar read, Thoughts, reminders by web push, desktop layout.
-3. **v1.5 Mind:** Vault (Notion import, shuffle), Journal with kept audio, read-only Chat with cited sources, morning email digest.
+3. **v1.5 Mind:** Vault (Notion import, shuffle), Journal (no audio kept), read-only Chat with cited sources, morning email digest.
 4. **v2 Jarvis:** Patterns + monthly update, smart suggestions near due dates, resurfacing.
 5. **Native:** Expo app with widgets, pinned countdown, lock screen capture; Chat actions behind confirm cards; cost model and pricing.
 
