@@ -49,7 +49,7 @@ Life Design is built LAST, after everything else is in place (Jay, Dec 1).
 - `.env.example` lists VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_POWERSYNC_URL. Jay creates these accounts; never ask for secret/service keys.
 
 ## Next steps
-1. Live at what-to-do-one-tau.vercel.app (Vercel deploys this branch). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Installed on Jay's Android phone from the short URL. Separate prod Supabase/PowerSync later, before real data matters.
+1. Live at what-to-do-one-tau.vercel.app (Vercel production = `main`). Two-way sync verified Nov 18 (PowerSync Client Auth needed JWT audience `authenticated`). Installed on Jay's Android phone from the short URL. Separate prod Supabase/PowerSync later, before real data matters.
 2. v1 shell + mic done (voice to text verified on Jay's phone Nov 18; Venice needs prepaid credits, errors show on You). Review screen verified on Jay's phone Nov 18 (route fn answers in ~3-6s; transcribe and sort run as separate lanes in queue.ts so words never wait on Gemma). Jay (end of Nov 18): capture still feels slow and buggy and doesn't work how he wants; he has a list of revisions. Start next session by getting that list and fixing capture before new features.
 
 ## AI provider (decided Nov 18)
@@ -66,6 +66,6 @@ Deliberate exception: the phone nav keeps the mic in the middle (Today, Life, mi
 In practice: the boards are the spec. Copy what they show; add nothing decorative or explanatory they don't. Empty sections are hidden, not explained.
 
 ## Working style
-- Git workflow (Jay, Dec 1): `main` is the approved line. Every piece of work goes on a NEW branch off `main` and ends with a PR into `main` for Jay to approve (`gh api` REST: POST repos/JayTerrell/What-to-do-/pulls). Once a PR is opened, NEVER push more commits to its branch; later changes go on a new branch and a new PR. Vercel should deploy production from `main` and previews from PR branches.
+- Git workflow (Jay, Dec 1, updated): ONE working branch, `claude/new-session-wo2ccv`. PRs go from it into `main` (`gh api` REST: POST repos/JayTerrell/What-to-do-/pulls). Before every push, check that branch's PR: if one is OPEN (not merged yet), push and the fixes join it; if the last one is MERGED or there is none, first bring the branch up to `origin/main`, push, then open a NEW PR. Never push to a branch whose PR already merged without opening a new PR (Jay merges almost instantly and can't re-merge). Vercel deploys production from `main`.
 - Revisions are batched (Jay, Nov 19): when Jay lists changes, add them to `docs/revisions.md` and do not build them until he says go; then do them all at once.
 Jay values organization and productivity. Keep replies short, plain words, no jargon. Ask before irreversible or account-level actions. Check designs against the boards before building a screen.
