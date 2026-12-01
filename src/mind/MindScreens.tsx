@@ -6,6 +6,7 @@ import { THOUGHT_KINDS, thoughtKind } from '../capture/kinds'
 import { addDays, dayOf } from '../today/rules'
 import { useNow } from '../today/useNow'
 import { useQuery } from '../useQuery'
+import { useDesktop } from '../shell/useMediaQuery'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 const at = (day: string) => new Date(`${day}T12:00:00`)
@@ -92,11 +93,14 @@ export function JournalScreen() {
   const entries = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'journal' AND date(created_at, 'localtime') = ? ORDER BY created_at", [day])
   const [openId, setOpenId] = useState<string | null>(null)
   const go = (d: string) => replace('/journal', d === today ? '' : `?day=${d}`)
+  const desktop = useDesktop()
   return (
     <div className="capture">
       <div className="glow" aria-hidden="true" />
       <header className="capture-top"><button className="back-link" onClick={() => back('/mind')}>← Mind</button></header>
-      <div className="capture-body detail">
+      <div className={`capture-body detail${desktop ? ' dt-journal' : ''}`}>
+        {desktop && <JournalMonth day={day} today={today} onPick={go} />}
+        <div className="screen">
         <div className="day-nav">
           <button className="icon-btn round-btn" aria-label="Previous day" onClick={() => go(addDays(day, -1))}>‹</button>
           <div className="day-nav-mid">
@@ -124,6 +128,36 @@ export function JournalScreen() {
           </div>
         ))}
         {day === today && <button className="ghost" onClick={() => navigate('/capture', '?journal=1')}>Add an entry</button>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Desktop Journal: the month, with days that have entries marked. Mood stays hidden until Patterns. */
+function JournalMonth({ day, today, onPick }: { day: string; today: string; onPick: (d: string) => void }) {
+  const first = `${day.slice(0, 8)}01`
+  const count = new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0).getDate()
+  const lead = new Date(`${first}T12:00:00`).getDay()
+  const days = useQuery<{ d: string }>("SELECT DISTINCT date(created_at, 'localtime') AS d FROM entries WHERE kind = 'journal' AND date(created_at, 'localtime') BETWEEN ? AND ?", [first, addDays(first, count - 1)])
+  const has = new Set(days.map((x) => x.d))
+  return (
+    <div className="card cal month">
+      <div className="cal-head">
+        <button className="icon-btn round-btn" aria-label="Previous month" onClick={() => onPick(addDays(first, -1))}>‹</button>
+        <span className="cal-title">{at(first).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+        <button className="icon-btn round-btn" aria-label="Next month" disabled={addDays(first, count) > today} onClick={() => onPick(addDays(first, count))}>›</button>
+      </div>
+      <div className="cal-grid">
+        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="cal-dow">{d}</span>)}
+        {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
+        {Array.from({ length: count }, (_, i) => {
+          const d = addDays(first, i)
+          return (
+            <button key={d} disabled={d > today} aria-pressed={d === day} aria-label={`${at(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}${has.has(d) ? ', has entries' : ''}`}
+              className={`cal-day${d === day ? ' on' : ''}${d === today ? ' today' : ''}${has.has(d) ? ' has' : ''}`} onClick={() => onPick(d)}>{i + 1}</button>
+          )
+        })}
       </div>
     </div>
   )

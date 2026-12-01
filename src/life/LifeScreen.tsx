@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useDesktop } from '../shell/useMediaQuery'
 import { db, type Entry } from '../db'
 import { navigate } from '../router'
 import { confirmDelete } from '../shell/confirm'
@@ -17,6 +18,7 @@ export const open = (to: '/project' | '/area' | '/list', name: string) => naviga
 
 /** Life: projects, intentions, areas, lists. Each opens its own screen. */
 export function LifeScreen() {
+  const desktop = useDesktop()
   const now = useNow()
   const profile = useProfile()
   useEffect(() => { returnRolledOver() }, [])
@@ -32,10 +34,8 @@ export function LifeScreen() {
   const wk = season ? weekNumber(season, today) : 0
   const daysLeft = season ? Math.max(0, Math.round((new Date(`${addDays(lastDay(season), 1)}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000)) : 0
 
-  return (
-    <div className="screen">
-      <h1 className="title">Life</h1>
-
+  const seasonEl = (
+    <>
       {season ? (
         <button className="card season-card" onClick={() => navigate('/season')}>
           <div className="row-head">
@@ -58,7 +58,10 @@ export function LifeScreen() {
           <span className="pickup-title">Start a season: 12 weeks, 1 to 3 goals.</span>
         </button>
       )}
-
+    </>
+  )
+  const projectsEl = (
+    <>
       {proj.length > 0 && (
         <section className="section">
           <h2 className="ov">Projects</h2>
@@ -71,7 +74,10 @@ export function LifeScreen() {
           ))}
         </section>
       )}
-
+    </>
+  )
+  const intentionsEl = (
+    <>
       {intentions.length > 0 && (
         <section className="section">
           <h2 className="ov">Intentions</h2>
@@ -87,7 +93,10 @@ export function LifeScreen() {
           </div>
         </section>
       )}
-
+    </>
+  )
+  const areasEl = (
+    <>
       {areaNames.length > 0 && (
         <section className="section">
           <h2 className="ov">Areas</h2>
@@ -104,7 +113,10 @@ export function LifeScreen() {
           </div>
         </section>
       )}
-
+    </>
+  )
+  const listsEl = (
+    <>
       {listNames.length > 0 && (
         <section className="section">
           <h2 className="ov">Lists</h2>
@@ -117,6 +129,31 @@ export function LifeScreen() {
           </div>
         </section>
       )}
+    </>
+  )
+
+  // On a computer (Life web board): season across the top, then projects and lists | intentions and areas.
+  if (desktop) {
+    return (
+      <div className="screen">
+        <h1 className="title">Life</h1>
+        {seasonEl}
+        <div className="dt-cols">
+          <div className="screen">{projectsEl}{listsEl}</div>
+          <div className="screen">{intentionsEl}{areasEl}</div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="screen">
+      <h1 className="title">Life</h1>
+      {seasonEl}
+      {projectsEl}
+      {intentionsEl}
+      {areasEl}
+      {listsEl}
     </div>
   )
 }

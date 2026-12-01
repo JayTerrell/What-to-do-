@@ -7,7 +7,7 @@ import { useQuery } from '../useQuery'
 
 export function You({ email, name }: { email: string; name: string }) {
   return (
-    <div className="screen">
+    <div className="screen you">
       <h1 className="title">You</h1>
       <div className="card you-card">
         {name && <span className="you-name">{name}</span>}

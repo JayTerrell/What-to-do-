@@ -12,6 +12,7 @@ import { isWorkDay, useProfile } from '../profile/profile'
 import { navigate } from '../router'
 import { useSeason } from '../season/data'
 import { TacticRow } from '../season/SeasonScreens'
+import { dueIn } from '../life/rules'
 import { done as doneCount, mondayOf, needsSundayPlan, pct, planned, seasonName, weekNumber, weekScore, WEEKS } from '../season/rules'
 
 // "9 – 5", "8:30 – 5" (the Main board's work-hours row)
@@ -69,24 +70,85 @@ export function TodayScreen({ userId }: { userId: string }) {
     ...(work ? [{ key: 'work', time: work.work_start, item: null }] : []),
   ].sort((a, b) => a.time.localeCompare(b.time))
   const line = summary(items, now)
+  const chips = season && week >= 1 && (
+    <div className="chips">
+      <button className="chip-s sky" onClick={() => navigate('/season')}>{week > WEEKS ? `${seasonName(season)} season · Review week` : `${seasonName(season)} season · Week ${week} of ${WEEKS}`}</button>
+      {lastScore !== null && <span className="chip-s green">{pct(lastScore)} last week</span>}
+    </div>
+  )
+  const sunday = needsSundayPlan(dayOf(now), plans, season) && (
+    <button className="card plan-card" onClick={() => navigate('/season', '?plan=1')}>
+      <span className="ov" style={{ color: 'var(--sand)' }}>Sunday plan</span>
+      <span className="pickup-title">Score this week and pick next week's tactics.</span>
+    </button>
+  )
+
+  if (desktop) {
+    const w = mondayOf(day)
+    const tPlanned = tactics.reduce((a, t) => a + planned(t, w, plans), 0)
+    const tDone = tactics.reduce((a, t) => a + Math.min(doneCount(t, w, logs), planned(t, w, plans)), 0)
+    const all = [...focus, ...weekItems]
+    return (
+      <div className="dt-today">
+        <div className="dt-main">
+          {chips}
+          {line && <h1 className="lead xl">{line}</h1>}
+          <div className="stat-row">
+            {payday && (
+              <div className="card stat">
+                <span className="ov">Payday</span>
+                <span className="stat-big">{shortDate(payday)}</span>
+                <span className="green small">{inDays(payday, day)}</span>
+              </div>
+            )}
+            {season && week >= 1 && week <= WEEKS && tPlanned > 0 && (
+              <button className="card stat" onClick={() => navigate('/season')}>
+                <span className="ov">This week's tactics</span>
+                <span className="stat-big">{tDone} of {tPlanned} done</span>
+                <div className="bar"><div className="alt" style={{ width: `${(tDone / tPlanned) * 100}%` }} /></div>
+              </button>
+            )}
+            <DueSoon now={now} />
+          </div>
+          {sunday}
+          {(all.length > 0 || openTactics.length > 0) && (
+            <div className="card dt-list">
+              <div className="row-head dt-list-head"><span className="ov">Today</span><span className="muted small">{all.filter((e) => !e.done).length + openTactics.length} items</span></div>
+              {all.map((e) => {
+                const c = countdown(e, now)
+                const time = shownTime(e, now)
+                return (
+                  <div key={e.id} className={`lrow${e.done ? ' is-done' : ''}`}>
+                    <button className={`check round${e.done ? ' on' : ''}`} aria-label={e.done ? `Mark ${e.title} not done` : `Mark ${e.title} done`} aria-pressed={!!e.done} onClick={() => toggle(e)}>
+                      {!!e.done && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
+                    </button>
+                    <button className="lrow-text" onClick={() => setEditing(e)}>
+                      <span className="lrow-title">{e.title}</span>
+                      {e.parent && <span className="dest">{e.kind === 'project_item' ? `${e.parent} project` : e.parent}</span>}
+                    </button>
+                    <span className={`count ${time ? 'live' : c?.tone ?? 'quiet'}`}>{time ? clock(time) : c?.text}</span>
+                  </div>
+                )
+              })}
+              {openTactics.map((t) => <TacticRow key={t.id} t={t} userId={userId} plans={plans} logs={logs} day={day} sub={`Season tactic · ${goalShort(t.goal_id)}`} />)}
+            </div>
+          )}
+        </div>
+        <aside className="card dt-day">
+          <span className="ov">Your day</span>
+          <DayTimeline items={later} work={work} now={now} onEdit={setEditing} />
+        </aside>
+        {editing && <EditSheet key={editing.id} item={editing} parentLabel={editing.kind === 'project_item' ? 'Project' : 'Area'} onClose={() => setEditing(null)} />}
+      </div>
+    )
+  }
 
   return (
     <div className="screen">
-      {!desktop && <Link to="/week" className="week-link">{dateLabel()} <span aria-hidden="true">▸ Week</span></Link>}
-      {season && week >= 1 && (
-        <div className="chips">
-          <button className="chip-s sky" onClick={() => navigate('/season')}>{week > WEEKS ? `${seasonName(season)} season · Review week` : `${seasonName(season)} season · Week ${week} of ${WEEKS}`}</button>
-          {lastScore !== null && <span className="chip-s green">{pct(lastScore)} last week</span>}
-        </div>
-      )}
+      <Link to="/week" className="week-link">{dateLabel()} <span aria-hidden="true">▸ Week</span></Link>
+      {chips}
       {line && <h1 className="lead">{line}</h1>}
-
-      {needsSundayPlan(dayOf(now), plans, season) && (
-        <button className="card plan-card" onClick={() => navigate('/season', '?plan=1')}>
-          <span className="ov" style={{ color: 'var(--sand)' }}>Sunday plan</span>
-          <span className="pickup-title">Score this week and pick next week's tactics.</span>
-        </button>
-      )}
+      {sunday}
 
       {payday && (
         <div className="card payday">
@@ -143,6 +205,46 @@ export function TodayScreen({ userId }: { userId: string }) {
       )}
 
       {editing && <EditSheet key={editing.id} item={editing} onClose={() => setEditing(null)} />}
+    </div>
+  )
+}
+
+const HOUR = 44 // px per hour in the day timeline
+
+/** "Your day" (desktop): an hour grid with your timed items and work hours. Calendar blocks come later. */
+export function DayTimeline({ items, work, now, onEdit, from = 7, to = 22 }: {
+  items: TodayItem[]; work: { work_start: string; work_end: string } | null; now: Date; onEdit: (e: TodayItem) => void; from?: number; to?: number
+}) {
+  const top = (t: string) => ((Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60 - from) * HOUR)
+  const nowTop = top(now.toTimeString().slice(0, 5))
+  return (
+    <div className="day-grid" style={{ height: (to - from) * HOUR }}>
+      {Array.from({ length: to - from }, (_, i) => (
+        <div key={i} className="hour" style={{ top: i * HOUR }}><span>{clock(`${String(from + i).padStart(2, '0')}:00`).replace(':00', '')}</span></div>
+      ))}
+      {work && <div className="block work" style={{ top: top(work.work_start), height: Math.max(top(work.work_end) - top(work.work_start), 12) }}><span>Work hours</span></div>}
+      {items.filter((e) => e.time).map((e) => (
+        <button key={e.id} className={`block mine${e.done ? ' is-done' : ''}`} style={{ top: top(e.time!), height: HOUR - 6 }} onClick={() => onEdit(e)}>
+          <span className="block-title">{e.title}</span>
+          {e.parent && <span className="block-sub">{e.parent}</span>}
+        </button>
+      ))}
+      {nowTop > 0 && nowTop < (to - from) * HOUR && <div className="now-line" style={{ top: nowTop }} aria-hidden="true" />}
+    </div>
+  )
+}
+
+/** Desktop "Due soon": the nearest open dated thing beyond today. */
+function DueSoon({ now }: { now: Date }) {
+  const today = dayOf(now)
+  const [next] = useQuery<{ title: string; due: string }>(
+    "SELECT title, due FROM entries WHERE (kind = 'action' OR kind = 'project_item') AND done = 0 AND due > ? ORDER BY due, time LIMIT 1", [today])
+  if (!next) return null
+  return (
+    <div className="card stat">
+      <span className="ov">Due soon</span>
+      <span className="stat-big">{next.title}</span>
+      <span className="muted small">{dueIn(next.due, now)}</span>
     </div>
   )
 }
