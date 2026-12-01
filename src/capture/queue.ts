@@ -1,6 +1,6 @@
 import { db } from '../db'
 import { supabase } from '../supabase'
-import { deleteAudio, getAudio, saveAudio } from './audioStore'
+import { audioKeys, deleteAudio, getAudio, saveAudio } from './audioStore'
 import type { Proposed } from './kinds'
 import type { Recording } from './recorder'
 
@@ -32,14 +32,15 @@ async function transcribe(id: string) {
   if (!blob) throw new Skip() // recorded on another device; that device transcribes it
   const text = await speechToText(blob, id)
   await db.execute("UPDATE captures SET transcript = ?, status = 'transcribed' WHERE id = ? AND status = 'recorded'", [text, id])
-  // Audio stays on the device for now; Journal (v1.5) uploads and keeps it.
+  await deleteAudio(id).catch(() => {}) // audio is never kept once the words exist
 }
 
-/** "Add more": transcribe the new piece now and append it; sorting starts over on the full text. */
+/**
+ * "Add more": transcribe the new piece now and append it; sorting starts over on the full text.
+ * Add more needs a connection, so this audio is never stored.
+ */
 export async function appendToCapture(id: string, rec: Recording) {
-  const n = Date.now()
-  await saveAudio(`${id}#${n}`, rec.blob)
-  const text = await speechToText(rec.blob, `${id}-${n}`)
+  const text = await speechToText(rec.blob, `${id}-${Date.now()}`)
   const row = await db.getOptional<{ transcript: string | null }>('SELECT transcript FROM captures WHERE id = ?', [id])
   const joined = [row?.transcript?.trim(), text.trim()].filter(Boolean).join(' ')
   await setTranscript(id, joined)
@@ -204,7 +205,19 @@ export function processQueue() {
   return sweeping
 }
 
+/** Delete any recording that is no longer waiting to be transcribed (including audio kept by older versions). */
+export async function sweepAudio() {
+  const waiting = new Set(
+    (await db.getAll<{ id: string }>("SELECT id FROM captures WHERE status = 'recorded'")).map((r) => r.id),
+  )
+  for (const key of await audioKeys()) {
+    const id = key.split('#')[0]
+    if (!waiting.has(id) || key.includes('#')) await deleteAudio(key)
+  }
+}
+
 export function startQueue() {
+  sweepAudio().catch(() => {})
   processQueue()
   window.addEventListener('online', processQueue)
   return () => window.removeEventListener('online', processQueue)
