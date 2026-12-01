@@ -65,15 +65,16 @@ async function route(id: string) {
   const names = (kind: string) =>
     db.getAll<{ parent: string }>('SELECT DISTINCT parent FROM entries WHERE kind = ? AND parent IS NOT NULL', [kind])
       .then((r) => r.map((x) => x.parent))
-  const [areas, projectItems, projects, lists] = await Promise.all([
+  const [areas, projectItems, projects, lists, books] = await Promise.all([
     names('action'),
     names('project_item'),
     db.getAll<{ title: string }>("SELECT title FROM entries WHERE kind = 'project'").then((r) => r.map((x) => x.title)),
     names('list_item'),
+    db.getAll<{ title: string }>("SELECT title FROM entries WHERE kind = 'list_item' AND lower(parent) = 'books'").then((r) => r.map((x) => x.title)),
   ])
   const today = new Date().toLocaleDateString('en-CA') + ' (' + new Date().toLocaleDateString('en-US', { weekday: 'long' }) + ')'
   const { data, error } = await supabase.functions.invoke<{ items: Proposed[] }>('route', {
-    body: { transcript: row.transcript ?? '', today, now: new Date().toTimeString().slice(0, 5), parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists } },
+    body: { transcript: row.transcript ?? '', today, now: new Date().toTimeString().slice(0, 5), parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists, books } },
     timeout: 75_000, // the function itself gives up after 3 x 20s
   })
   if (error || !data) throw new Error(await describe(error))
@@ -112,10 +113,21 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
   await db.writeTransaction(async (tx) => {
     for (const i of items) {
       const time = i.kind === 'action' ? (i.time ?? null) : null
-      const due = i.due ?? (time ? today : null) // a time with no day means today
+      const due = i.kind === 'action' ? (i.due ?? (time ? today : null)) : null // a time with no day means today
+      const itemType = i.kind === 'project_item' ? (i.item_type ?? 'task') : null
+      const done = i.kind === 'list_item' && i.done ? 1 : 0
+      // Saying the same list item again (e.g. "finished Dune") updates it instead of adding a copy.
+      if (i.kind === 'list_item' && i.parent) {
+        const same = await tx.getOptional<{ id: string }>(
+          "SELECT id FROM entries WHERE kind = 'list_item' AND lower(parent) = lower(?) AND lower(title) = lower(?)", [i.parent, i.title])
+        if (same) {
+          await tx.execute('UPDATE entries SET done = ?, done_at = ? WHERE id = ?', [done, done ? now : null, same.id])
+          continue
+        }
+      }
       await tx.execute(
-        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, time, url, done) VALUES (uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-        [userId, captureId, now, i.kind, i.title, i.body, i.parent, due, time, i.url],
+        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, time, url, item_type, done, done_at) VALUES (uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, captureId, now, i.kind, i.title, i.body, i.parent, due, time, i.url, itemType, done, done ? now : null],
       )
     }
     await tx.execute("UPDATE captures SET status = 'filed' WHERE id = ?", [captureId])

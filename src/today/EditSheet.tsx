@@ -5,12 +5,14 @@ import { useQuery } from '../useQuery'
 import type { TodayItem } from './rules'
 
 /** Tap an action to change its title, day, time or area, or delete it. */
-export function EditSheet({ item, onClose }: { item: TodayItem; onClose: () => void }) {
+export function EditSheet({ item, onClose, parentLabel = 'Area' }: { item: TodayItem; onClose: () => void; parentLabel?: 'Area' | 'Project' }) {
   const [title, setTitle] = useState(item.title)
   const [due, setDue] = useState(item.due ?? '')
   const [time, setTime] = useState(item.time ?? '')
   const [area, setArea] = useState(item.parent ?? '')
-  const areas = useQuery<{ parent: string }>("SELECT DISTINCT parent FROM entries WHERE kind = 'action' AND parent IS NOT NULL ORDER BY parent")
+  const kind = parentLabel === 'Project' ? 'project_item' : 'action'
+  const areas = useQuery<{ parent: string }>('SELECT DISTINCT parent FROM entries WHERE kind = ? AND parent IS NOT NULL ORDER BY parent', [kind])
+  const todayDay = new Date().toLocaleDateString('en-CA')
 
   const save = async () => {
     if (!title.trim()) return
@@ -45,10 +47,13 @@ export function EditSheet({ item, onClose }: { item: TodayItem; onClose: () => v
           <label className="field"><span className="ov">Time</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
         </div>
         <label className="field">
-          <span className="ov">Area</span>
+          <span className="ov">{parentLabel}</span>
           <input value={area} onChange={(e) => setArea(e.target.value)} list="areas" />
           <datalist id="areas">{areas.map((a) => <option key={a.parent} value={a.parent} />)}</datalist>
         </label>
+        {due !== todayDay && (
+          <button type="button" className="ghost" onClick={() => setDue(todayDay)}>Do today</button>
+        )}
         <div className="dialog-actions">
           <button type="button" className="ghost" onClick={remove}>Delete</button>
           <button type="submit" className="primary">Save</button>
