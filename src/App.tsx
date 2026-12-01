@@ -10,6 +10,7 @@ import { Chat, Mind } from './screens/screens'
 import { WeekScreen } from './week/WeekScreen'
 import { LifeScreen } from './life/LifeScreen'
 import { SeasonRoute } from './season/SeasonScreens'
+import { JournalScreen, ThoughtsScreen } from './mind/MindScreens'
 import { AreaScreen, ListScreen, ProjectScreen } from './life/Detail'
 import { TodayScreen } from './today/TodayScreen'
 import { CaptureScreen } from './capture/CaptureScreen'
@@ -71,6 +72,8 @@ function Signed({ session }: { session: Session }) {
   if (route === '/settings') return <Settings userId={session.user.id} />
   if (route === '/project') return <ProjectScreen key={location.search} userId={session.user.id} />
   if (route === '/area') return <AreaScreen key={location.search} />
+  if (route === '/thoughts') return <ThoughtsScreen />
+  if (route === '/journal') return <JournalScreen key={location.search} />
   if (route === '/season') return <SeasonRoute key={location.search} userId={session.user.id} />
   if (route === '/list') return <ListScreen key={location.search} />
   return (

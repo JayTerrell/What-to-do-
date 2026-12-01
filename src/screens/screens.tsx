@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { db, type Entry } from '../db'
-import { back } from '../router'
+import { back, navigate } from '../router'
+import { ThoughtRow } from '../mind/MindScreens'
+import { dayOf } from '../today/rules'
+import { useNow } from '../today/useNow'
 import { useQuery } from '../useQuery'
 import { confirmDelete } from '../shell/confirm'
 
@@ -13,7 +16,6 @@ const X = ({ label, onClick }: { label: string; onClick: () => void }) => (
   <button className="x" aria-label={`Delete ${label}`} onClick={onClick}>×</button>
 )
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -25,51 +27,42 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Mind() {
-  const journal = useQuery<Entry>(
-    "SELECT * FROM entries WHERE kind = 'journal' AND date(created_at, 'localtime') = date('now', 'localtime') ORDER BY created_at",
-  )
-  const thoughts = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'thought' ORDER BY created_at DESC LIMIT 20")
+  const today = dayOf(useNow())
+  const journal = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'journal' AND date(created_at, 'localtime') = ? ORDER BY created_at", [today])
+  const thoughts = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'thought' ORDER BY created_at DESC LIMIT 3")
   const vault = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'vault' ORDER BY created_at DESC LIMIT 12")
+  const last = journal.at(-1)
   return (
     <div className="screen">
       <h1 className="title">Mind</h1>
-      {journal.length > 0 && (
-        <Section title="Journal · today">
-          {journal.map((j) => (
-            <div key={j.id} className="journal">
-              <div className="row-head"><span className="tag">{time(j.created_at)}</span><X label="journal entry" onClick={() => remove(j)} /></div>
-              <p>{j.body || j.title}</p>
-            </div>
-          ))}
-        </Section>
-      )}
+
+      <button className="card journal-card" onClick={() => navigate('/journal')}>
+        <div className="row-head">
+          <span className="ov">Journal · today</span>
+          {journal.length > 0 && <span className="muted small">{journal.length} {journal.length === 1 ? 'entry' : 'entries'}</span>}
+        </div>
+        <span className="journal-prompt">How'd today go?</span>
+        {last && <span className="dest">Last entry {new Date(last.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
+      </button>
+
       {thoughts.length > 0 && (
         <section className="section tight">
-          <h2 className="ov">Thoughts</h2>
-          {thoughts.map((t) => (
-            <div key={t.id} className="th">
-              <div className="row-head">
-                <span className="tag" style={{ color: 'var(--sand)' }}>{new Date(t.created_at).toLocaleDateString('en-US', { weekday: 'short' })} {time(t.created_at)}</span>
-                <X label={t.title} onClick={() => remove(t)} />
-              </div>
-              <span className="th-title">{t.title}</span>
-            </div>
-          ))}
+          <div className="row-head" style={{ alignItems: 'center' }}><h2 className="ov">Thoughts</h2><button className="link-btn" onClick={() => navigate('/thoughts')}>All</button></div>
+          {thoughts.map((t) => <ThoughtRow key={t.id} t={t} today={today} showDay />)}
         </section>
       )}
+
       {vault.length > 0 && (
         <Section title="Vault">
           <div className="tiles three">
-            {vault.map((v) => {
-              return (
-                <div key={v.id} className="tile">
-                  <div className="row-head">
-                    {v.url ? <a className="tile-title" href={v.url} target="_blank" rel="noreferrer">{v.title}</a> : <span className="tile-title">{v.title}</span>}
-                    <X label={v.title} onClick={() => remove(v)} />
-                  </div>
+            {vault.map((v) => (
+              <div key={v.id} className="tile">
+                <div className="row-head">
+                  {v.url ? <a className="tile-title" href={v.url} target="_blank" rel="noreferrer">{v.title}</a> : <span className="tile-title">{v.title}</span>}
+                  <X label={v.title} onClick={() => remove(v)} />
                 </div>
-              )
-            })}
+              </div>
+            ))}
           </div>
         </Section>
       )}

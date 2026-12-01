@@ -15,6 +15,7 @@ const captures = new Table({
   status: column.text, // recorded -> transcribed -> routed -> filed
   transcript: column.text,
   proposal: column.text, // JSON Proposed[] from the route function, shown on the review screen
+  mode: column.text, // 'journal' = the whole recording is one journal entry
 })
 
 // Everything filed from the review screen (supabase/migrations/0003_entries.sql). See src/capture/kinds.ts.
@@ -34,6 +35,9 @@ const entries = new Table(
     done_at: column.text, // when it was checked off (Today keeps it crossed out until tomorrow)
     item_type: column.text, // project items: task (default) | idea | note
     opened_at: column.text, // projects: when you last opened it ("Added since your last visit")
+    original: column.text, // thoughts and journal: your exact words for this item ("Show original")
+    mood: column.integer, // thoughts and journal: -2..2, scored at save time (Patterns needs a baseline)
+    thought_kind: column.text, // observation | realization | frustration | worry | idea | plan
   },
   { indexes: { kind: ['kind'] } },
 )
@@ -73,6 +77,7 @@ export type Capture = {
   status: 'recorded' | 'transcribed' | 'routed' | 'filed'
   transcript: string | null
   proposal: string | null
+  mode: 'journal' | null
 }
 
 export type Entry = {
@@ -90,6 +95,9 @@ export type Entry = {
   done_at: string | null
   item_type: 'task' | 'idea' | 'note' | null
   opened_at: string | null
+  original: string | null
+  mood: number | null
+  thought_kind: string | null
 }
 
 export const db = new PowerSyncDatabase({

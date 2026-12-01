@@ -7,12 +7,12 @@ import type { Recording } from './recorder'
 // Offline first: a capture is saved on the device (row + audio) before anything else.
 // Transcription runs whenever there is a connection; rows sync to Supabase through PowerSync.
 
-export async function saveCapture(userId: string, rec: Recording) {
+export async function saveCapture(userId: string, rec: Recording, mode: 'journal' | null = null) {
   const id = crypto.randomUUID()
   await saveAudio(id, rec.blob)
   await db.execute(
-    "INSERT INTO captures (id, user_id, created_at, status) VALUES (?, ?, ?, 'recorded')",
-    [id, userId, new Date().toISOString()],
+    "INSERT INTO captures (id, user_id, created_at, status, mode) VALUES (?, ?, ?, 'recorded', ?)",
+    [id, userId, new Date().toISOString(), mode],
   )
   return id
 }
@@ -60,7 +60,7 @@ export async function deleteCapture(id: string) {
 
 // Ask Gemma to split a transcript into proposed items; the proposal waits on the capture for review.
 async function route(id: string) {
-  const row = await db.getOptional<{ transcript: string }>('SELECT transcript FROM captures WHERE id = ?', [id])
+  const row = await db.getOptional<{ transcript: string; mode: string | null }>('SELECT transcript, mode FROM captures WHERE id = ?', [id])
   if (!row) return
   const names = (kind: string) =>
     db.getAll<{ parent: string }>('SELECT DISTINCT parent FROM entries WHERE kind = ? AND parent IS NOT NULL', [kind])
@@ -74,7 +74,7 @@ async function route(id: string) {
   ])
   const today = new Date().toLocaleDateString('en-CA') + ' (' + new Date().toLocaleDateString('en-US', { weekday: 'long' }) + ')'
   const { data, error } = await supabase.functions.invoke<{ items: Proposed[] }>('route', {
-    body: { transcript: row.transcript ?? '', today, now: new Date().toTimeString().slice(0, 5), parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists, books } },
+    body: { transcript: row.transcript ?? '', mode: row.mode, today, now: new Date().toTimeString().slice(0, 5), parents: { areas, projects: [...new Set([...projects, ...projectItems])], lists, books } },
     timeout: 75_000, // the function itself gives up after 3 x 20s
   })
   if (error || !data) throw new Error(await describe(error))
@@ -115,6 +115,10 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
       const time = i.kind === 'action' ? (i.time ?? null) : null
       const due = i.kind === 'action' ? (i.due ?? (time ? today : null)) : null // a time with no day means today
       const itemType = i.kind === 'project_item' ? (i.item_type ?? 'task') : null
+      const mind = i.kind === 'thought' || i.kind === 'journal'
+      const original = mind ? (i.original ?? null) : null
+      const mood = mind && typeof i.mood === 'number' ? i.mood : null
+      const thoughtKind = i.kind === 'thought' ? (i.thought_kind ?? 'observation') : null
       const done = i.kind === 'list_item' && i.done ? 1 : 0
       // Saying the same list item again (e.g. "finished Dune") updates it instead of adding a copy.
       if (i.kind === 'list_item' && i.parent) {
@@ -126,8 +130,8 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
         }
       }
       await tx.execute(
-        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, time, url, item_type, done, done_at) VALUES (uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [userId, captureId, now, i.kind, i.title, i.body, i.parent, due, time, i.url, itemType, done, done ? now : null],
+        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, time, url, item_type, done, done_at, original, mood, thought_kind) VALUES (uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, captureId, now, i.kind, i.title, i.body, i.parent, due, time, i.url, itemType, done, done ? now : null, original, mood, thoughtKind],
       )
     }
     await tx.execute("UPDATE captures SET status = 'filed' WHERE id = ?", [captureId])
