@@ -511,3 +511,44 @@ button.lchip { font-size: 13px; }
 .dt-list .check.on { background: var(--green); border-color: var(--green); }
 .block-title, .block-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wg-col { background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,.05) 0 1px, transparent 1px 36px); }
+
+/* Vault (Vault, Vault web, Mind boards) */
+.task-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.vault-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 10px; background: rgba(168,199,189,.12); color: #a8c7bd; font: 600 12px var(--sans); text-decoration: none; cursor: pointer; }
+.vsearch { width: 100%; max-width: none; }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.seg button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 600 14px var(--sans); }
+.seg button.on { background: linear-gradient(135deg, #8fd3e8, #c9b8e8); color: #0b1113; }
+.lchip.on { background: rgba(201,184,232,.2); color: var(--text); }
+.vlist { display: flex; flex-direction: column; }
+.vrow { display: flex; gap: 14px; align-items: flex-start; padding: 14px 4px; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; color: var(--text); font: inherit; text-align: left; width: 100%; }
+.vrow.on { background: rgba(255,255,255,.04); border-radius: 14px; }
+.vicon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: rgba(143,211,232,.1); color: var(--sky); }
+.vrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.vrow-title { font-weight: 700; font-size: 15px; }
+.pinned { font-size: 13px; color: var(--sky); }
+.star { color: var(--sand); }
+.vitem { gap: 16px; }
+.labels { display: flex; gap: 2px; flex-wrap: wrap; }
+.label { border: 0; background: none; padding: 4px 6px 4px 0; font: 700 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); cursor: pointer; }
+.label + .label::before { content: '· '; color: var(--faint); }
+.vtitle { font-size: 28px; }
+.points { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.45; }
+.why { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
+.why-text { border: 0; background: none; padding: 0; color: var(--text); font: 400 15px var(--sans); text-align: left; }
+a.pill { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+a.pill.on { color: #0b1113; }
+.pill-input { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px dashed rgba(255,255,255,.25); background: none; color: var(--text); font: 600 13px var(--sans); width: 140px; }
+.pin-list { max-height: 320px; overflow-y: auto; }
+.pin-row { width: 100%; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+.pin-row.on .lrow-title { color: var(--sky); }
+.vault-pin { text-align: left; color: var(--text); font: inherit; width: 100%; }
+.type-instead { align-self: center; }
+/* Vault on a computer: filters | list | item */
+.dt-vault { display: grid; grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; max-width: none; }
+.vpane { padding: 22px; position: sticky; top: 20px; }
+.dt-vault .seg { flex-direction: column; border-radius: 16px; padding: 6px; }
+.dt-vault .seg button { text-align: left; padding: 0 14px; border-radius: 10px; }
+.dt-vault .seg button.on { background: rgba(255,255,255,.08); color: var(--text); }
+.vitem > .row-head { flex-wrap: wrap; row-gap: 4px; }
+.vault-chip { text-align: left; }

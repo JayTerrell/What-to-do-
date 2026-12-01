@@ -15,6 +15,7 @@ import { dayOf } from '../today/rules'
 import { useDesktop } from '../shell/useMediaQuery'
 import { useSeason } from '../season/data'
 import { pct, toDate } from '../season/rules'
+import { FromVault } from '../vault/VaultScreens'
 
 const Check = ({ r }: { r: Row }) => (
   <button className={`check round${r.done ? ' on' : ''}`} aria-label={r.done ? `Mark ${r.title} not done` : `Mark ${r.title} done`} aria-pressed={!!r.done} onClick={() => toggleDone(r.id, r.done)}>
@@ -77,6 +78,8 @@ export function ProjectScreen({ userId }: { userId: string }) {
 
   const desktop = useDesktop()
   const season = useSeason()
+  const [projectId, setProjectId] = useState<string | null>(null)
+  useEffect(() => { ensureProject(userId, name).then((p) => setProjectId(p.id)) }, [userId, name])
   const goal = season.goals.find((g) => g.link_kind === 'project' && g.link_name === name)
   const goalPct = goal && season.season ? toDate(season.season, season.tactics.filter((t) => t.goal_id === goal.id), season.plans, season.logs, dayOf(now)) : null
   const goalEl = goal && (
@@ -90,6 +93,7 @@ export function ProjectScreen({ userId }: { userId: string }) {
   const side = (
     <>
       {newOther.length > 0 && <NoteList title="Added since your last visit" rows={newOther} label />}
+      <FromVault ids={[...(projectId ? [projectId] : []), ...items.map((i) => i.id)]} />
       {goalEl}
       {ideas.length > 0 && <NoteList title="Ideas" rows={ideas} />}
       {notes.length > 0 && <NoteList title="Notes" rows={notes} />}

@@ -1,6 +1,7 @@
 import { back, param, replace } from '../router'
 import { Recorder } from './Recorder'
-import { saveCapture } from './queue'
+import { saveCapture, saveTypedCapture } from './queue'
+import { isJustUrl } from '../vault/data'
 
 /** Mic -> Record screen. "That's everything" saves the capture and swaps to its words screen. */
 export function CaptureScreen({ userId }: { userId: string }) {
@@ -18,6 +19,11 @@ export function CaptureScreen({ userId }: { userId: string }) {
       })}
       {...(journal && { title: "How'd today go?" })}
       onCancel={() => (first ? replace('/') : back('/'))}
+      onType={async (text) => {
+        // A pasted link goes to the Vault; anything else is sorted like a recording.
+        if (!journal && isJustUrl(text)) return replace('/share', `?url=${encodeURIComponent(text)}`)
+        replace('/review', `?id=${await saveTypedCapture(userId, text, journal ? 'journal' : null)}`)
+      }}
       onFinish={async (r) => {
         const id = await saveCapture(userId, r, journal ? 'journal' : null)
         replace('/review', `?id=${id}`)

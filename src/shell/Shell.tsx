@@ -7,6 +7,7 @@ import { Orb } from './Orb'
 import { useDesktop } from './useMediaQuery'
 import { replace } from '../router'
 import { saveTypedCapture } from '../capture/queue'
+import { isJustUrl } from '../vault/data'
 import { useSeason } from '../season/data'
 import { dayOf, lastDay, seasonName, weekNumber, WEEKS } from '../season/rules'
 import { addDays } from '../today/rules'
@@ -81,7 +82,7 @@ function useShortcuts() {
 // Which sidebar tab a full-page screen belongs to.
 const TAB_OF: Partial<Record<Route, Route>> = {
   '/project': '/life', '/area': '/life', '/list': '/life', '/season': '/life',
-  '/thoughts': '/mind', '/journal': '/mind', '/settings': '/you',
+  '/thoughts': '/mind', '/journal': '/mind', '/vault': '/mind', '/share': '/mind', '/settings': '/you',
 }
 
 export function Shell({ route, userId, children }: { route: Route; userId: string; children: ReactNode }) {
@@ -149,9 +150,11 @@ function TypeToCapture({ userId }: { userId: string }) {
     <form className="d-search" onSubmit={async (e) => {
       e.preventDefault()
       if (!text.trim()) return
-      const id = await saveTypedCapture(userId, text.trim())
+      const t = text.trim()
       setText('')
-      replace('/review', `?id=${id}`)
+      // A pasted link goes to the Vault; anything else is a capture to sort.
+      if (isJustUrl(t)) return replace('/share', `?url=${encodeURIComponent(t)}`)
+      replace('/review', `?id=${await saveTypedCapture(userId, t)}`)
     }}>
       <IconSearch />
       <input id="type-capture" value={text} onChange={(e) => setText(e.target.value)} placeholder="Capture anything" aria-label="Capture anything: type and press Enter" />

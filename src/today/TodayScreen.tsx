@@ -30,13 +30,17 @@ function Card({ e, now, onEdit }: { e: TodayItem; now: Date; onEdit: (e: TodayIt
       <button className={`check${e.done ? ' on' : ''}`} aria-label={e.done ? `Mark ${e.title} not done` : `Mark ${e.title} done`} aria-pressed={!!e.done} onClick={() => toggle(e)}>
         {!!e.done && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
       </button>
-      <button className="task-text" onClick={() => onEdit(e)}>
-        <span className="task-head">
-          <span className="rtitle">{e.title}</span>
-          {c && <span className={`count ${c.tone}`}>{c.text}</span>}
-        </span>
-        {meta && <span className="dest">{meta}</span>}
-      </button>
+      <div className="task-col">
+        <button className="task-text" onClick={() => onEdit(e)}>
+          <span className="task-head">
+            <span className="rtitle">{e.title}</span>
+            {c && <span className={`count ${c.tone}`}>{c.text}</span>}
+          </span>
+          {meta && <span className="dest">{meta}</span>}
+        </button>
+        {e.url && <a className="vault-chip" href={e.url} target="_blank" rel="noreferrer">Open link</a>}
+        <VaultChip id={e.id} />
+      </div>
     </div>
   )
 }
@@ -47,7 +51,7 @@ export function TodayScreen({ userId }: { userId: string }) {
   const [editing, setEditing] = useState<TodayItem | null>(null)
   // Candidates: dated open actions, plus anything checked off since yesterday. rules.ts decides the rest.
   const items = useQuery<TodayItem>(
-    "SELECT id, kind, title, parent, due, time, done, done_at, created_at FROM entries WHERE (kind = 'action' OR (kind = 'project_item' AND IFNULL(item_type, 'task') = 'task')) AND ((done = 0 AND (due IS NOT NULL OR time IS NOT NULL)) OR done_at >= ?)",
+    "SELECT id, kind, title, parent, due, time, done, done_at, created_at, url FROM entries WHERE (kind = 'action' OR (kind = 'project_item' AND IFNULL(item_type, 'task') = 'task')) AND ((done = 0 AND (due IS NOT NULL OR time IS NOT NULL)) OR done_at >= ?)",
     [addDays(dayOf(now), -1)],
   )
   const profile = useProfile()
@@ -247,4 +251,11 @@ function DueSoon({ now }: { now: Date }) {
       <span className="muted small">{dueIn(next.due, now)}</span>
     </div>
   )
+}
+
+/** Board: "From your Vault: Testing login security" on a task with something pinned to it. */
+function VaultChip({ id }: { id: string }) {
+  const [v] = useQuery<{ id: string; title: string }>("SELECT id, title FROM entries WHERE kind = 'vault' AND hidden = 0 AND pinned_to = ? LIMIT 1", [id])
+  if (!v) return null
+  return <button className="vault-chip" onClick={() => navigate('/vault', `?id=${v.id}`)}>From your Vault: {v.title}</button>
 }
