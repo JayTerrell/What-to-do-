@@ -5,6 +5,7 @@ import { SupabaseConnector } from './connector'
 import { configured, signInWithGoogle, supabase } from './supabase'
 import { useRoute } from './router'
 import { Shell } from './shell/Shell'
+import { useDesktop } from './shell/useMediaQuery'
 import { ConfirmHost } from './shell/confirm'
 import { Chat, Mind } from './screens/screens'
 import { WeekScreen } from './week/WeekScreen'
@@ -55,6 +56,7 @@ export default function App() {
 
 function Signed({ session }: { session: Session }) {
   const route = useRoute()
+  const desktop = useDesktop()
   const profile = useProfile()
   const synced = useFirstSync()
   const meta = session.user.user_metadata as { full_name?: string; name?: string }
@@ -72,23 +74,35 @@ function Signed({ session }: { session: Session }) {
     return <Onboarding userId={session.user.id} googleName={googleName} />
   }
 
-  if (route === '/capture') return <CaptureScreen userId={session.user.id} />
-  if (route === '/review') return <ReviewScreen userId={session.user.id} />
-  if (route === '/chat') return <Chat />
-  if (route === '/settings') return <Settings userId={session.user.id} />
-  if (route === '/project') return <ProjectScreen key={location.search} userId={session.user.id} />
-  if (route === '/area') return <AreaScreen key={location.search} />
-  if (route === '/thoughts') return <ThoughtsScreen />
-  if (route === '/journal') return <JournalScreen key={location.search} />
-  if (route === '/season') return <SeasonRoute key={location.search} userId={session.user.id} />
-  if (route === '/list') return <ListScreen key={location.search} />
+  const uid = session.user.id
+  // Full-page screens. On a phone they cover the app; on a computer they sit inside the sidebar layout (web boards).
+  const page = (() => {
+    switch (route) {
+      case '/capture': return <CaptureScreen userId={uid} />
+      case '/review': return <ReviewScreen userId={uid} />
+      case '/chat': return <Chat />
+      case '/settings': return <Settings userId={uid} />
+      case '/project': return <ProjectScreen key={location.search} userId={uid} />
+      case '/area': return <AreaScreen key={location.search} />
+      case '/list': return <ListScreen key={location.search} />
+      case '/thoughts': return <ThoughtsScreen />
+      case '/journal': return <JournalScreen key={location.search} />
+      case '/season': return <SeasonRoute key={location.search} userId={uid} />
+      default: return null
+    }
+  })()
+  if (page && !desktop) return page
   return (
-    <Shell route={route}>
-      {route === '/' && <TodayScreen userId={session.user.id} />}
-      {route === '/week' && <WeekScreen />}
-      {route === '/life' && <LifeScreen />}
-      {route === '/mind' && <Mind />}
-      {route === '/you' && <You email={session.user.email ?? ''} name={name} />}
+    <Shell route={route} userId={uid}>
+      {page ?? (
+        <>
+          {route === '/' && <TodayScreen userId={uid} />}
+          {route === '/week' && <WeekScreen userId={uid} />}
+          {route === '/life' && <LifeScreen />}
+          {route === '/mind' && <Mind />}
+          {route === '/you' && <You email={session.user.email ?? ''} name={name} />}
+        </>
+      )}
     </Shell>
   )
 }

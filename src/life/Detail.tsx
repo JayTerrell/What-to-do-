@@ -12,6 +12,9 @@ import { projectSummary, rolledOver, type Row } from './rules'
 import type { Entry } from '../db'
 import { ThoughtRow } from '../mind/MindScreens'
 import { dayOf } from '../today/rules'
+import { useDesktop } from '../shell/useMediaQuery'
+import { useSeason } from '../season/data'
+import { pct, toDate } from '../season/rules'
 
 const Check = ({ r }: { r: Row }) => (
   <button className={`check round${r.done ? ' on' : ''}`} aria-label={r.done ? `Mark ${r.title} not done` : `Mark ${r.title} done`} aria-pressed={!!r.done} onClick={() => toggleDone(r.id, r.done)}>
@@ -19,16 +22,23 @@ const Check = ({ r }: { r: Row }) => (
   </button>
 )
 
-function Page({ title, children, onDelete, deleteLabel }: { title: string; children: ReactNode; onDelete: () => void; deleteLabel: string }) {
+function Page({ title, children, onDelete, deleteLabel, aside }: { title: string; children: ReactNode; onDelete: () => void; deleteLabel: string; aside?: ReactNode }) {
+  const main = (
+    <>
+      <h1 className="title">{title}</h1>
+      {children}
+      <button className="ghost delete-group" onClick={onDelete}>{deleteLabel}</button>
+    </>
+  )
   return (
     <div className="capture">
       <div className="glow" aria-hidden="true" />
       <header className="capture-top"><button className="back-link" onClick={() => back('/life')}>‹ Life</button></header>
-      <div className="capture-body detail">
-        <h1 className="title">{title}</h1>
-        {children}
-        <button className="ghost delete-group" onClick={onDelete}>{deleteLabel}</button>
-      </div>
+      {aside ? (
+        <div className="capture-body detail dt-split"><div className="screen">{main}</div><div className="screen">{aside}</div></div>
+      ) : (
+        <div className="capture-body detail">{main}</div>
+      )}
     </div>
   )
 }
@@ -65,8 +75,35 @@ export function ProjectScreen({ userId }: { userId: string }) {
     }
   }
 
+  const desktop = useDesktop()
+  const season = useSeason()
+  const goal = season.goals.find((g) => g.link_kind === 'project' && g.link_name === name)
+  const goalPct = goal && season.season ? toDate(season.season, season.tactics.filter((t) => t.goal_id === goal.id), season.plans, season.logs, dayOf(now)) : null
+  const goalEl = goal && (
+    <div className="card note">
+      <span className="ov">Goal</span>
+      <span className="note-title">{goal.title}</span>
+      <div className="bar"><div style={{ width: `${(goalPct ?? 0) * 100}%` }} /></div>
+      <span className="dest">{pct(goalPct)} this season</span>
+    </div>
+  )
+  const side = (
+    <>
+      {newOther.length > 0 && <NoteList title="Added since your last visit" rows={newOther} label />}
+      {goalEl}
+      {ideas.length > 0 && <NoteList title="Ideas" rows={ideas} />}
+      {notes.length > 0 && <NoteList title="Notes" rows={notes} />}
+      {thoughts.length > 0 && (
+        <section className="section tight">
+          <h2 className="ov">Thoughts</h2>
+          {thoughts.map((t) => <ThoughtRow key={t.id} t={t} today={dayOf(now)} showDay />)}
+        </section>
+      )}
+    </>
+  )
+
   return (
-    <Page title={name} onDelete={remove} deleteLabel="Delete project">
+    <Page title={name} onDelete={remove} deleteLabel="Delete project" aside={desktop ? side : undefined}>
       {s.total > 0 && (
         <div className="proj-progress">
           <span className="dest">{s.done} of {s.total} done</span>
@@ -103,15 +140,7 @@ export function ProjectScreen({ userId }: { userId: string }) {
         </section>
       )}
 
-      {newOther.length > 0 && <NoteList title="Added since your last visit" rows={newOther} label />}
-      {ideas.length > 0 && <NoteList title="Ideas" rows={ideas} />}
-      {notes.length > 0 && <NoteList title="Notes" rows={notes} />}
-      {thoughts.length > 0 && (
-        <section className="section tight">
-          <h2 className="ov">Thoughts</h2>
-          {thoughts.map((t) => <ThoughtRow key={t.id} t={t} today={dayOf(now)} showDay />)}
-        </section>
-      )}
+      {!desktop && side}
 
       {editing && <EditSheet key={editing.id} item={editing} parentLabel="Project" onClose={() => setEditing(null)} />}
     </Page>

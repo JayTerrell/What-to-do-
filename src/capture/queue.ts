@@ -17,6 +17,16 @@ export async function saveCapture(userId: string, rec: Recording, mode: 'journal
   return id
 }
 
+/** Typed capture (computer search box): no audio, so it starts at the words and goes straight to sorting. */
+export async function saveTypedCapture(userId: string, text: string) {
+  const id = crypto.randomUUID()
+  await db.execute(
+    "INSERT INTO captures (id, user_id, created_at, status, transcript) VALUES (?, ?, ?, 'transcribed', ?)",
+    [id, userId, new Date().toISOString(), text],
+  )
+  return id
+}
+
 class Skip extends Error {}
 
 async function speechToText(blob: Blob, name: string) {

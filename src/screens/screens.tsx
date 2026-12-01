@@ -33,7 +33,7 @@ export function Mind() {
   const vault = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'vault' ORDER BY created_at DESC LIMIT 12")
   const last = journal.at(-1)
   return (
-    <div className="screen">
+    <div className="screen mind">
       <h1 className="title">Mind</h1>
 
       <button className="card journal-card" onClick={() => navigate('/journal')}>
