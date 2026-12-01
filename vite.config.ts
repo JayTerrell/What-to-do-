@@ -28,6 +28,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,ico,webmanifest}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         navigateFallback: '/index.html',
+        importScripts: ['push-sw.js'], // reminders: see public/push-sw.js
       },
     }),
   ],

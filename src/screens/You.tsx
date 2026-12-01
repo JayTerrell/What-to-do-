@@ -15,7 +15,7 @@ export function You({ email, name }: { email: string; name: string }) {
       </div>
       <Captures />
       <div className="card set-group">
-        <Link to="/settings" className="set-row"><span>Settings</span><span className="set-value">Payday, rhythm <span aria-hidden="true">›</span></span></Link>
+        <Link to="/settings" className="set-row"><span>Settings</span><span className="set-value">Payday, rhythm, reminders <span aria-hidden="true">›</span></span></Link>
       </div>
     </div>
   )

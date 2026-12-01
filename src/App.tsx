@@ -17,7 +17,8 @@ import { CaptureScreen } from './capture/CaptureScreen'
 import { ReviewScreen } from './capture/ReviewScreen'
 import { Onboarding } from './profile/Onboarding'
 import { Settings } from './profile/Settings'
-import { useProfile } from './profile/profile'
+import { saveProfile, useProfile } from './profile/profile'
+import { timeZone } from './profile/reminders'
 import { useFirstSync } from './useSyncState'
 import { startQueue } from './capture/queue'
 import { You } from './screens/You'
@@ -59,6 +60,11 @@ function Signed({ session }: { session: Session }) {
   const meta = session.user.user_metadata as { full_name?: string; name?: string }
   const googleName = (meta.full_name || meta.name || '').split(' ')[0]
   const name = profile?.name || googleName
+
+  // Keep your time zone current, so reminders arrive at your local times after travel.
+  useEffect(() => {
+    if (profile?.reminders_on && profile.tz !== timeZone()) saveProfile(session.user.id, { tz: timeZone() })
+  }, [profile?.reminders_on, profile?.tz, session.user.id])
 
   // First run: once this device has synced and there is still no finished setup, show onboarding.
   // (Waiting for the first sync keeps it from showing on a new device before your profile arrives.)

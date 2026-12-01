@@ -13,11 +13,15 @@ export type Profile = {
   pay_next: string | null
   pay_days: string | null
   onboarded_at: string | null
+  reminders_on: number
+  morning_time: string
+  tz: string | null
 }
 
 export const DEFAULTS: Omit<Profile, 'id'> = {
   name: null, work_days: '12345', work_start: '09:00', work_end: '17:00', checkin: '21:00',
   pay_cadence: null, pay_next: null, pay_days: null, onboarded_at: null,
+  reminders_on: 0, morning_time: '08:00', tz: null,
 }
 
 /** The signed-in person's profile row, or undefined while it loads, or null if there is none yet. */

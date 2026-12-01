@@ -53,6 +53,9 @@ const profile = new Table({
   pay_next: column.text,
   pay_days: column.text,
   onboarded_at: column.text,
+  reminders_on: column.integer, // 1 = send reminders (0009)
+  morning_time: column.text, // morning summary, "08:00"
+  tz: column.text, // your time zone, so the server sends at your local times
 })
 
 // Seasons (supabase/migrations/0007_seasons.sql). See src/season/.
