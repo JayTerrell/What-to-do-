@@ -7,6 +7,11 @@ import { useQuery } from '../useQuery'
 import { EditSheet } from './EditSheet'
 import { addDays, clock, countdown, dayOf, shownTime, split, summary, timeline, type TodayItem } from './rules'
 import { useNow } from './useNow'
+import { inDays, nextPaydays, shortDate } from '../profile/payday'
+import { isWorkDay, useProfile } from '../profile/profile'
+
+// "9 – 5", "8:30 – 5" (the Main board's work-hours row)
+const hourShort = (t: string) => { const [h, m] = t.split(':').map(Number); const h12 = h % 12 || 12; return m ? `${h12}:${String(m).padStart(2, '0')}` : String(h12) }
 
 const toggle = (e: TodayItem) =>
   db.execute('UPDATE entries SET done = ?, done_at = ? WHERE id = ?', e.done ? [0, null, e.id] : [1, new Date().toISOString(), e.id])
@@ -40,14 +45,33 @@ export function TodayScreen() {
     "SELECT id, title, parent, due, time, done, done_at, created_at FROM entries WHERE kind = 'action' AND ((done = 0 AND (due IS NOT NULL OR time IS NOT NULL)) OR done_at >= ?)",
     [addDays(dayOf(now), -1)],
   )
+  const profile = useProfile()
   const { focus, week } = split(items, now)
   const later = timeline(items, now)
+  const day = dayOf(now)
+  const payday = profile ? nextPaydays({ cadence: profile.pay_cadence, next: profile.pay_next, days: profile.pay_days }, day, 1)[0] : undefined
+  const work = profile && isWorkDay(profile, now) ? profile : null
+  // Later today: your timed items, plus work hours on work days, in clock order.
+  const rows = [
+    ...later.map((e) => ({ key: e.id, time: e.time!, item: e as TodayItem | null })),
+    ...(work ? [{ key: 'work', time: work.work_start, item: null }] : []),
+  ].sort((a, b) => a.time.localeCompare(b.time))
   const line = summary(items, now)
 
   return (
     <div className="screen">
       {!desktop && <Link to="/week" className="week-link">{dateLabel()} <span aria-hidden="true">▸ Week</span></Link>}
       {line && <h1 className="lead">{line}</h1>}
+
+      {payday && (
+        <div className="card payday">
+          <div className="payday-text">
+            <span className="ov">Payday</span>
+            <span className="payday-date">{shortDate(payday)}</span>
+          </div>
+          <span className="payday-in">{inDays(payday, day)}</span>
+        </div>
+      )}
 
       {focus.length > 0 && (
         <section className="section">
@@ -56,16 +80,23 @@ export function TodayScreen() {
         </section>
       )}
 
-      {later.length > 0 && (
+      {rows.length > 0 && (
         <section className="section">
           <h2 className="ov">Later today</h2>
           <div className="timeline">
-            {later.map((e) => (
-              <button key={e.id} className={`tl-row${e.done ? ' is-done' : ''}`} onClick={() => setEditing(e)}>
-                <span className="tl-time">{clock(e.time!)}</span>
-                <span>{e.title}</span>
-              </button>
-            ))}
+            {rows.map(({ key, time, item }) =>
+              item ? (
+                <button key={key} className={`tl-row${item.done ? ' is-done' : ''}`} onClick={() => setEditing(item)}>
+                  <span className="tl-time">{clock(time)}</span>
+                  <span>{item.title}</span>
+                </button>
+              ) : (
+                <div key={key} className="tl-row quiet">
+                  <span className="tl-time">{hourShort(work!.work_start)} – {hourShort(work!.work_end)}</span>
+                  <span>Work hours</span>
+                </div>
+              ),
+            )}
           </div>
         </section>
       )}

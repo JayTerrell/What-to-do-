@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { db } from '../db'
+import { back, navigate, param } from '../router'
+import { signOut } from '../supabase'
+import { CadenceFields, PayDateFields, payDateReady, payDateTitle, RhythmFields, Step, type Rhythm } from './forms'
+import { CADENCES, nextPaydays, shortDate, type PaySchedule } from './payday'
+import { saveProfile, timeLabel, useProfile, workDaysLabel, DEFAULTS, type Profile } from './profile'
+
+const Row = ({ label, value, onClick }: { label: string; value: string; onClick: () => void }) => (
+  <button className="set-row" onClick={onClick}><span>{label}</span><span className="set-value">{value} <span aria-hidden="true">›</span></span></button>
+)
+
+/** Settings, opened from You: payday, your rhythm, sign out. More sections arrive with their features. */
+export function Settings({ userId }: { userId: string }) {
+  const profile = useProfile()
+  const edit = param('edit')
+  if (profile === undefined) return <div className="capture" />
+  const p: Profile = profile ?? { id: userId, ...DEFAULTS }
+
+  if (edit === 'rhythm') return <EditRhythm userId={userId} profile={p} />
+  if (edit === 'payday') return <EditPayday userId={userId} profile={p} />
+
+  const today = new Date().toLocaleDateString('en-CA')
+  const next = nextPaydays({ cadence: p.pay_cadence, next: p.pay_next, days: p.pay_days }, today, 1)[0]
+  const open = (what: string) => navigate('/settings', `?edit=${what}`)
+
+  return (
+    <div className="capture">
+      <div className="glow" aria-hidden="true" />
+      <header className="onb-top">
+        <button className="icon-btn" aria-label="Back" onClick={() => back('/you')}>‹</button>
+        <h1 className="title settings-title">Settings</h1>
+        <span />
+      </header>
+      <div className="capture-body settings">
+        <section className="section">
+          <h2 className="ov">Payday</h2>
+          <div className="card set-group">
+            <Row label="How often" value={CADENCES.find((c) => c.value === p.pay_cadence)?.label.replace("I'm not paid on a schedule", 'No schedule') ?? 'Not set'} onClick={() => open('payday')} />
+            {next && <Row label="Next payday" value={shortDate(next)} onClick={() => open('payday')} />}
+          </div>
+        </section>
+        <section className="section">
+          <h2 className="ov">Your rhythm</h2>
+          <div className="card set-group">
+            <Row label="Work days" value={workDaysLabel(p.work_days)} onClick={() => open('rhythm')} />
+            <Row label="Work hours" value={`${timeLabel(p.work_start)} to ${timeLabel(p.work_end)}`} onClick={() => open('rhythm')} />
+            <Row label="Evening check-in" value={p.checkin ? timeLabel(p.checkin) : 'Off'} onClick={() => open('rhythm')} />
+          </div>
+        </section>
+        <section className="section">
+          <div className="card set-group">
+            <Row label="Sign out" value="" onClick={async () => { await db.disconnectAndClear(); await signOut() }} />
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function EditRhythm({ userId, profile }: { userId: string; profile: Profile }) {
+  const [rhythm, setRhythm] = useState<Rhythm>(profile)
+  return (
+    <Step title="Your rhythm" sub="So I know when you're free." onBack={() => back('/settings')} button="Save"
+      onNext={async () => { await saveProfile(userId, { name: rhythm.name?.trim() || null, work_days: rhythm.work_days, work_start: rhythm.work_start, work_end: rhythm.work_end, checkin: rhythm.checkin }); back('/settings') }}>
+      <RhythmFields value={rhythm} onChange={setRhythm} />
+    </Step>
+  )
+}
+
+function EditPayday({ userId, profile }: { userId: string; profile: Profile }) {
+  const [pay, setPay] = useState<PaySchedule>({ cadence: profile.pay_cadence, next: profile.pay_next, days: profile.pay_days })
+  const [stage, setStage] = useState<'cadence' | 'date'>('cadence')
+  const save = async (s: PaySchedule) => {
+    await saveProfile(userId, { pay_cadence: s.cadence ?? 'none', pay_next: s.next, pay_days: s.days })
+    back('/settings')
+  }
+  if (stage === 'cadence') {
+    return (
+      <Step title="How often do you get paid?" sub="Just the schedule. I never ask for amounts." onBack={() => back('/settings')} button="Continue"
+        onNext={() => (!pay.cadence || pay.cadence === 'none' ? save({ cadence: 'none', next: null, days: null }) : setStage('date'))}>
+        <CadenceFields value={pay.cadence} onChange={(cadence) => setPay({
+          cadence,
+          next: cadence === pay.cadence ? pay.next : null,
+          days: cadence === pay.cadence ? pay.days : cadence === 'twice_monthly' ? '13,29' : null,
+        })} />
+      </Step>
+    )
+  }
+  return (
+    <Step title={payDateTitle(pay.cadence)} sub="Tap the date. I'll work out the rest." onBack={() => setStage('cadence')} button="Save"
+      disabled={!payDateReady(pay)} onNext={() => save(pay)}>
+      <PayDateFields value={pay} onChange={setPay} />
+    </Step>
+  )
+}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { db, type Capture } from '../db'
-import { signOut } from '../supabase'
+import type { Capture } from '../db'
 import { Link, navigate } from '../router'
 import { confirmDelete } from '../shell/confirm'
 import { deleteCapture, onQueueError, processQueue } from '../capture/queue'
@@ -15,15 +14,9 @@ export function You({ email, name }: { email: string; name: string }) {
         <span className="muted">{email}</span>
       </div>
       <Captures />
-      <button
-        className="ghost signout"
-        onClick={async () => {
-          await db.disconnectAndClear()
-          await signOut()
-        }}
-      >
-        Sign out
-      </button>
+      <div className="card set-group">
+        <Link to="/settings" className="set-row"><span>Settings</span><span className="set-value">Payday, rhythm <span aria-hidden="true">›</span></span></Link>
+      </div>
     </div>
   )
 }
