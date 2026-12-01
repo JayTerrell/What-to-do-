@@ -67,12 +67,15 @@ export function labelVault(id: string): Promise<void> {
         throw new SecretError()
       }
       await db.execute('UPDATE entries SET title = ?, format = ?, topic = ?, purpose = ?, key_points = ? WHERE id = ? AND format IS NULL',
-        [(e.capture_id !== 'notion' && data.title) || e.title, data.format, data.topic, data.purpose, JSON.stringify(data.key_points ?? []), id])
+        [(isPlaceholderTitle(e) && data.title) || e.title, data.format, data.topic, data.purpose, JSON.stringify(data.key_points ?? []), id])
     })().finally(() => labeling.delete(id))
     labeling.set(id, p)
   }
   return p
 }
+
+/** Titles you gave are kept; only a bare link or "Saved item" gets the page's title. */
+const isPlaceholderTitle = (e: Entry) => !e.title || e.title === e.url || e.title === 'Saved item'
 
 /** Label everything still waiting (offline saves, spoken saves). */
 export async function labelWaiting() {

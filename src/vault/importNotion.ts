@@ -5,7 +5,7 @@ import { looksSecret } from './data'
 // The file is made once from Notion: Vault items keep their Notion type as format and purpose, topics, favourites as stars and
 // the date you saved them; notes without a link point back to their Notion page. Reflections arrive as Thoughts and places
 // as a Life list. Items without a Notion type are labeled by the vault function like anything saved today.
-// Imported items are marked capture_id 'notion' (their titles are yours, so labeling keeps them).
+// Every value must also pass the server's checks (supabase/migrations): one rejected row drops its whole batch.
 // Each item keeps an id made from its Notion page, so importing the same file twice adds nothing.
 
 type Item = {
@@ -30,12 +30,13 @@ export function readImport(text: string): Item[] {
 /** Adds what is not already on the device. Returns how many were added. */
 export async function importNotion(userId: string, items: Item[]) {
   let added = 0
-  await db.writeTransaction(async (tx) => {
-    for (const i of items) {
+  // Small batches: each one uploads as one transaction, so a row the server refuses can only cost its own batch.
+  for (let n = 0; n < items.length; n += 20) await db.writeTransaction(async (tx) => {
+    for (const i of items.slice(n, n + 20)) {
       if (await tx.getOptional('SELECT id FROM entries WHERE id = ?', [i.id])) continue
       await tx.execute(
-        `INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, url, parent, original, thought_kind, format, topic, purpose, key_points, done, starred, hidden, labels_fixed)
-         VALUES (?, ?, 'notion', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0)`,
+        `INSERT INTO entries (id, user_id, created_at, kind, title, url, parent, original, thought_kind, format, topic, purpose, key_points, done, starred, hidden, labels_fixed)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0)`,
         [i.id, userId, i.created_at, i.kind, i.title.trim(), i.url ?? null, i.kind === 'list_item' ? i.parent ?? 'From Notion' : null,
           i.kind === 'thought' ? i.original ?? i.title : null, i.kind === 'thought' ? i.thought_kind ?? 'observation' : null,
           i.kind === 'vault' ? i.format ?? null : null, i.kind === 'vault' ? i.topic ?? null : null, i.kind === 'vault' ? i.purpose ?? null : null,
