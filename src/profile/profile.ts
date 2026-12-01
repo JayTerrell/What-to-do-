@@ -16,12 +16,13 @@ export type Profile = {
   reminders_on: number
   morning_time: string
   tz: string | null
+  shuffle_midweek: string | null // '2' | '3' | '4' | 'off'
 }
 
 export const DEFAULTS: Omit<Profile, 'id'> = {
   name: null, work_days: '12345', work_start: '09:00', work_end: '17:00', checkin: '21:00',
   pay_cadence: null, pay_next: null, pay_days: null, onboarded_at: null,
-  reminders_on: 0, morning_time: '08:00', tz: null,
+  reminders_on: 0, morning_time: '08:00', tz: null, shuffle_midweek: '3',
 }
 
 /** The signed-in person's profile row, or undefined while it loads, or null if there is none yet. */

@@ -19,12 +19,15 @@ function dayLabel(day: string, today: string) {
   return at(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+/** "Sunday" -> "Sun"; Today, Yesterday and dates stay as they are. */
+const shortDay = (label: string) => (/^[A-Z][a-z]+day$/.test(label) && label !== 'Yesterday' ? label.slice(0, 3) : label)
+
 /** One thought: kind · time · linked project, summary, cleaned words. Tap for the original and to change the kind. */
 export function ThoughtRow({ t, today, showDay }: { t: Entry; today: string; showDay?: boolean }) {
   const [open, setOpen] = useState(false)
   const k = thoughtKind(t.thought_kind)
   const day = dayOf(new Date(t.created_at))
-  const tag = [k.label, showDay ? `${dayLabel(day, today) === 'Today' ? 'Today' : dayLabel(day, today).slice(0, 3)} ${time(t.created_at)}` : time(t.created_at), t.parent].filter(Boolean).join(' · ')
+  const tag = [k.label, showDay ? `${shortDay(dayLabel(day, today))} ${time(t.created_at)}` : time(t.created_at), t.parent].filter(Boolean).join(' · ')
   return (
     <div className="th">
       <button className="th-main" aria-expanded={open} onClick={() => setOpen(!open)}>

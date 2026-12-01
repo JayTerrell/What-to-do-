@@ -26,6 +26,7 @@ export type State = {
   items: Item[] // open actions and project tasks with a day
   journaledToday: boolean
   sundayPlanNeeded: boolean
+  shuffleToday: boolean // a Vault shuffle day and the Vault has something in it
   sentToday: number
 }
 export type Reminder = { key: string; title: string; body: string; url: string }
@@ -34,6 +35,7 @@ export const MAX_PER_DAY = 5
 export const WINDOW = 20 // minutes a reminder stays sendable after its time (the timer runs every 5)
 const FINAL_AT = '18:00'
 const SUNDAY_AT = '18:00'
+const SHUFFLE_AT = '20:00' // only when the evening check-in is off
 const BEFORE_TIMED = 10
 
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
@@ -70,8 +72,13 @@ export function plan(s: State): Reminder[] {
     out.push({ key: `final:${s.day}`, title: left.length === 1 ? 'Still open today' : `${left.length} still open today`, body: left.slice(0, 3).map((i) => i.title).join(' · '), url: '/' })
   }
   // Evening check-in, unless you already journaled today.
+  // On shuffle days the Vault shuffle rides along with it (one notification, not two).
   if (s.checkin && !s.journaledToday && due(mins(s.checkin), s.minutes)) {
-    out.push({ key: `checkin:${s.day}`, title: "How'd today go?", body: 'Tap to add a journal entry.', url: '/capture?journal=1' })
+    out.push(s.shuffleToday
+      ? { key: `checkin:${s.day}`, title: "How'd today go?", body: "Plus tonight's shuffle from your Vault.", url: '/mind' }
+      : { key: `checkin:${s.day}`, title: "How'd today go?", body: 'Tap to add a journal entry.', url: '/capture?journal=1' })
+  } else if (s.shuffleToday && due(mins(s.checkin ?? SHUFFLE_AT), s.minutes)) {
+    out.push({ key: `shuffle:${s.day}`, title: "Tonight's shuffle", body: 'A few things from your Vault.', url: '/mind' })
   }
   // Sunday plan, if a season is running and next week is not planned yet.
   if (s.weekday === 0 && s.sundayPlanNeeded && due(mins(SUNDAY_AT), s.minutes)) {
@@ -105,7 +112,7 @@ async function keys(sb: any, webpush: any) {
 
 async function tick(sb: any, webpush: any) {
   const now = new Date()
-  const { data: people } = await sb.from('profile').select('id, tz, morning_time, checkin').eq('reminders_on', 1)
+  const { data: people } = await sb.from('profile').select('id, tz, morning_time, checkin, shuffle_midweek').eq('reminders_on', 1)
   let sent = 0
   for (const p of people ?? []) {
     const L = localNow(now, p.tz || 'UTC')
@@ -116,6 +123,12 @@ async function tick(sb: any, webpush: any) {
       sb.from('seasons').select('id, start').eq('user_id', p.id).is('ended_at', null),
       sb.from('sent_reminders').select('key').eq('user_id', p.id).gte('sent_at', new Date(now.getTime() - 36 * 3_600_000).toISOString()),
     ])
+    const midweek = p.shuffle_midweek || '3'
+    let shuffleToday = false
+    if (midweek !== 'off' && (L.weekday === 6 || String(L.weekday) === midweek)) {
+      const { data: vault } = await sb.from('entries').select('id').eq('user_id', p.id).eq('kind', 'vault').eq('hidden', 0).limit(1)
+      shuffleToday = !!vault?.length
+    }
     if (!subs?.length) continue
     const nextMonday = addDays(L.day, 1)
     const season = (seasons ?? []).sort((a: any, b: any) => b.start.localeCompare(a.start))[0]
@@ -130,6 +143,7 @@ async function tick(sb: any, webpush: any) {
       items: (items ?? []).filter((i: any) => i.kind === 'action' || (i.item_type ?? 'task') === 'task'),
       journaledToday: (journal ?? []).some((j: any) => localNow(new Date(j.created_at), p.tz || 'UTC').day === L.day),
       sundayPlanNeeded,
+      shuffleToday,
       sentToday: (sentRows ?? []).filter((r: any) => r.key.endsWith(`:${L.day}`)).length,
     }
     for (const r of plan(state)) {

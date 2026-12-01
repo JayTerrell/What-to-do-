@@ -223,7 +223,7 @@ export function ListScreen() {
           {rows.map((r) => (
             <div key={r.id} className={`lrow${!books && r.done ? ' is-done' : ''}`}>
               {!books && <Check r={r} />}
-              <span className="lrow-text"><span className="lrow-title">{r.title}</span></span>
+              <span className="lrow-text">{r.url ? <a className="lrow-title" href={r.url} target="_blank" rel="noreferrer">{r.title}</a> : <span className="lrow-title">{r.title}</span>}</span>
               {books && (
                 <button className={`pill status${r.done ? ' read' : ''}`} aria-label={`${r.title}: ${r.done ? 'read' : 'reading'}. Tap to change`} onClick={() => toggleDone(r.id, r.done)}>
                   {r.done ? 'Read' : 'Reading'}
