@@ -5,6 +5,7 @@ import { signOut } from '../supabase'
 import { CadenceFields, PayDateFields, payDateReady, payDateTitle, RhythmFields, Step, type Rhythm } from './forms'
 import { CADENCES, nextPaydays, shortDate, type PaySchedule } from './payday'
 import { saveProfile, timeLabel, useProfile, workDaysLabel, DEFAULTS, type Profile } from './profile'
+import { disableReminders, enableReminders, pushSupported } from './reminders'
 
 const Row = ({ label, value, onClick }: { label: string; value: string; onClick: () => void }) => (
   <button className="set-row" onClick={onClick}><span>{label}</span><span className="set-value">{value} <span aria-hidden="true">›</span></span></button>
@@ -48,6 +49,7 @@ export function Settings({ userId }: { userId: string }) {
             <Row label="Evening check-in" value={p.checkin ? timeLabel(p.checkin) : 'Off'} onClick={() => open('rhythm')} />
           </div>
         </section>
+        <Reminders userId={userId} profile={p} />
         <section className="section">
           <div className="card set-group">
             <Row label="Sign out" value="" onClick={async () => { await db.disconnectAndClear(); await signOut() }} />
@@ -92,5 +94,42 @@ function EditPayday({ userId, profile }: { userId: string; profile: Profile }) {
       disabled={!payDateReady(pay)} onNext={() => save(pay)}>
       <PayDateFields value={pay} onChange={setPay} />
     </Step>
+  )
+}
+
+/** Reminders: one switch for all of them, and the morning summary time. */
+function Reminders({ userId, profile }: { userId: string; profile: Profile }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const on = !!profile.reminders_on
+  const toggle = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      if (on) await disableReminders(userId)
+      else await enableReminders(userId)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="section">
+      <h2 className="ov">Reminders</h2>
+      <div className="card set-group">
+        <button className="set-row" role="switch" aria-checked={on} disabled={busy || !pushSupported()} onClick={toggle}>
+          <span>Reminders</span><span className={`switch${on ? ' on' : ''}`} aria-hidden="true"><i /></span>
+        </button>
+        {on && (
+          <label className="set-row">
+            <span>Morning summary</span>
+            <input className="set-time" type="time" value={profile.morning_time || '08:00'}
+              onChange={(e) => e.target.value && saveProfile(userId, { morning_time: e.target.value })} />
+          </label>
+        )}
+      </div>
+      {error && <p className="error small">{error}</p>}
+    </section>
   )
 }
