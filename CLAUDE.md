@@ -64,5 +64,6 @@ Deliberate exception: the phone nav keeps the mic in the middle (Today, Life, mi
 In practice: the boards are the spec. Copy what they show; add nothing decorative or explanatory they don't. Empty sections are hidden, not explained.
 
 ## Working style
+- Git workflow (Jay, Dec 1): `main` is the approved line. Every piece of work goes on a NEW branch off `main` and ends with a PR into `main` for Jay to approve (`gh api` REST: POST repos/JayTerrell/What-to-do-/pulls). Once a PR is opened, NEVER push more commits to its branch; later changes go on a new branch and a new PR. Vercel should deploy production from `main` and previews from PR branches.
 - Revisions are batched (Jay, Nov 19): when Jay lists changes, add them to `docs/revisions.md` and do not build them until he says go; then do them all at once.
 Jay values organization and productivity. Keep replies short, plain words, no jargon. Ask before irreversible or account-level actions. Check designs against the boards before building a screen.

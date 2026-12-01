@@ -3,8 +3,20 @@
 Jay lists revisions; nothing is built until he says go, then all are done in one batch.
 
 ## Pending
+1. **Today v1** (decided Dec 1)
+   - What shows: things timed today, due today, or with a deadline within 7 days. "Whenever" items stay in Life under their area.
+   - Focus top 3: picked by the app (ranked by deadline and time). No manual swap.
+   - Summary line: built-in rule for now, works offline (e.g. "3 things today. Nearest: Call NTTA, due Thu."). Gemma-written later.
+   - Checked-off items stay crossed out until tomorrow, then leave Today.
+   - Countdowns: quiet date label, live countdown within 48 hours, cream highlight in the final few hours.
+   - Tap an item: edit sheet (title, date, time, area, delete).
+   - Later today: your own timed items (work hours and calendar events arrive with onboarding and Google Calendar).
+   - Capture learns times ("at 12:15", "Friday morning"), not just dates. Needs a `route` redeploy.
+   - Unfinished items roll forward; nothing is ever overdue.
+   - Not now: season chips (Seasons), payday card (onboarding), suggestion card (v2).
 
 ## Later
+- Progress tracker: weekly and monthly count of things accomplished (Jay, Dec 1). Do not spec yet.
 - Live transcription while talking (send audio chunks to Venice every few seconds, final clean pass at the end).
 
 ## Done
