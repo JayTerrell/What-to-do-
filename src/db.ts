@@ -51,7 +51,20 @@ const profile = new Table({
   onboarded_at: column.text,
 })
 
-export const schema = new Schema({ items, captures, entries, profile })
+// Seasons (supabase/migrations/0007_seasons.sql). See src/season/.
+const seasons = new Table({ user_id: column.text, created_at: column.text, start: column.text, ended_at: column.text })
+const goals = new Table({
+  user_id: column.text, season_id: column.text, created_at: column.text, title: column.text, short: column.text,
+  link_kind: column.text, link_name: column.text, position: column.integer,
+})
+const tactics = new Table({
+  user_id: column.text, goal_id: column.text, created_at: column.text, title: column.text, per_week: column.integer,
+  start_week: column.text, end_week: column.text,
+})
+const tactic_weeks = new Table({ user_id: column.text, tactic_id: column.text, week: column.text, planned: column.integer })
+const tactic_logs = new Table({ user_id: column.text, tactic_id: column.text, week: column.text, done_at: column.text })
+
+export const schema = new Schema({ items, captures, entries, profile, seasons, goals, tactics, tactic_weeks, tactic_logs })
 
 export type Capture = {
   id: string
