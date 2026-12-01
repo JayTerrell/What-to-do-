@@ -9,6 +9,10 @@ import { addDays, clock, countdown, dayOf, shownTime, split, summary, timeline, 
 import { useNow } from './useNow'
 import { inDays, nextPaydays, shortDate } from '../profile/payday'
 import { isWorkDay, useProfile } from '../profile/profile'
+import { navigate } from '../router'
+import { useSeason } from '../season/data'
+import { TacticRow } from '../season/SeasonScreens'
+import { done as doneCount, mondayOf, needsSundayPlan, pct, planned, seasonName, weekNumber, weekScore, WEEKS } from '../season/rules'
 
 // "9 – 5", "8:30 – 5" (the Main board's work-hours row)
 const hourShort = (t: string) => { const [h, m] = t.split(':').map(Number); const h12 = h % 12 || 12; return m ? `${h12}:${String(m).padStart(2, '0')}` : String(h12) }
@@ -36,7 +40,7 @@ function Card({ e, now, onEdit }: { e: TodayItem; now: Date; onEdit: (e: TodayIt
   )
 }
 
-export function TodayScreen() {
+export function TodayScreen({ userId }: { userId: string }) {
   const desktop = useDesktop()
   const now = useNow()
   const [editing, setEditing] = useState<TodayItem | null>(null)
@@ -46,7 +50,15 @@ export function TodayScreen() {
     [addDays(dayOf(now), -1)],
   )
   const profile = useProfile()
-  const { focus, week } = split(items, now)
+  const { season, goals, tactics, plans, logs } = useSeason()
+  const week = season ? weekNumber(season, dayOf(now)) : 0
+  const lastScore = season && week > 1 && week <= WEEKS + 1 ? weekScore(tactics, mondayOf(addDays(dayOf(now), -7)), plans, logs) : null
+  // This week's tactics still to do (met ones leave Today; they stay on the Season screen).
+  const openTactics = season && week >= 1 && week <= WEEKS
+    ? tactics.filter((t) => { const p = planned(t, mondayOf(dayOf(now)), plans); return p > 0 && doneCount(t, mondayOf(dayOf(now)), logs) < p })
+    : []
+  const goalShort = (id: string) => { const g = goals.find((x) => x.id === id); return g?.short || g?.title || '' }
+  const { focus, week: weekItems } = split(items, now)
   const later = timeline(items, now)
   const day = dayOf(now)
   const payday = profile ? nextPaydays({ cadence: profile.pay_cadence, next: profile.pay_next, days: profile.pay_days }, day, 1)[0] : undefined
@@ -61,7 +73,20 @@ export function TodayScreen() {
   return (
     <div className="screen">
       {!desktop && <Link to="/week" className="week-link">{dateLabel()} <span aria-hidden="true">▸ Week</span></Link>}
+      {season && week >= 1 && (
+        <div className="chips">
+          <button className="chip-s sky" onClick={() => navigate('/season')}>{week > WEEKS ? `${seasonName(season)} season · Review week` : `${seasonName(season)} season · Week ${week} of ${WEEKS}`}</button>
+          {lastScore !== null && <span className="chip-s green">{pct(lastScore)} last week</span>}
+        </div>
+      )}
       {line && <h1 className="lead">{line}</h1>}
+
+      {needsSundayPlan(dayOf(now), plans, season) && (
+        <button className="card plan-card" onClick={() => navigate('/season', '?plan=1')}>
+          <span className="ov" style={{ color: 'var(--sand)' }}>Sunday plan</span>
+          <span className="pickup-title">Score this week and pick next week's tactics.</span>
+        </button>
+      )}
 
       {payday && (
         <div className="card payday">
@@ -101,10 +126,19 @@ export function TodayScreen() {
         </section>
       )}
 
-      {week.length > 0 && (
+      {openTactics.length > 0 && (
+        <section className="section">
+          <h2 className="ov">This week's tactics</h2>
+          <div className="card rows">
+            {openTactics.map((t) => <TacticRow key={t.id} t={t} userId={userId} plans={plans} logs={logs} day={dayOf(now)} sub={goalShort(t.goal_id)} />)}
+          </div>
+        </section>
+      )}
+
+      {weekItems.length > 0 && (
         <section className="section">
           <h2 className="ov">This week</h2>
-          {week.map((e) => <Card key={e.id} e={e} now={now} onEdit={setEditing} />)}
+          {weekItems.map((e) => <Card key={e.id} e={e} now={now} onEdit={setEditing} />)}
         </section>
       )}
 

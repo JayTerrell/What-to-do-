@@ -15,3 +15,18 @@ streams:
   my_profile:
     auto_subscribe: true
     query: SELECT * FROM profile WHERE id = auth.user_id()
+  my_seasons:
+    auto_subscribe: true
+    query: SELECT * FROM seasons WHERE user_id = auth.user_id()
+  my_goals:
+    auto_subscribe: true
+    query: SELECT * FROM goals WHERE user_id = auth.user_id()
+  my_tactics:
+    auto_subscribe: true
+    query: SELECT * FROM tactics WHERE user_id = auth.user_id()
+  my_tactic_weeks:
+    auto_subscribe: true
+    query: SELECT * FROM tactic_weeks WHERE user_id = auth.user_id()
+  my_tactic_logs:
+    auto_subscribe: true
+    query: SELECT * FROM tactic_logs WHERE user_id = auth.user_id()

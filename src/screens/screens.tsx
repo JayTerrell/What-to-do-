@@ -24,14 +24,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-export function Week() {
-  return (
-    <div className="screen">
-      <h1 className="title">Week</h1>
-    </div>
-  )
-}
-
 export function Mind() {
   const journal = useQuery<Entry>(
     "SELECT * FROM entries WHERE kind = 'journal' AND date(created_at, 'localtime') = date('now', 'localtime') ORDER BY created_at",

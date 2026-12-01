@@ -9,6 +9,9 @@ import { useNow } from '../today/useNow'
 import { useQuery } from '../useQuery'
 import { returnRolledOver } from './data'
 import { areaLine, isMoney, projectLine, projects, type Row } from './rules'
+import { useSeason } from '../season/data'
+import { addDays } from '../today/rules'
+import { lastDay, pct, seasonName, toDate, weekNumber, WEEKS } from '../season/rules'
 
 export const open = (to: '/project' | '/area' | '/list', name: string) => navigate(to, `?name=${encodeURIComponent(name)}`)
 
@@ -24,10 +27,37 @@ export function LifeScreen() {
   const areaNames = [...new Set(rows.filter((r) => r.kind === 'action' && r.parent).map((r) => r.parent!))].sort()
   const listNames = [...new Set(rows.filter((r) => r.kind === 'list_item' && r.parent).map((r) => r.parent!))].sort()
   const proj = projects(rows, now)
+  const { season, goals, tactics, plans, logs } = useSeason()
+  const today = dayOf(now)
+  const wk = season ? weekNumber(season, today) : 0
+  const daysLeft = season ? Math.max(0, Math.round((new Date(`${addDays(lastDay(season), 1)}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000)) : 0
 
   return (
     <div className="screen">
       <h1 className="title">Life</h1>
+
+      {season ? (
+        <button className="card season-card" onClick={() => navigate('/season')}>
+          <div className="row-head">
+            <span className="ov" style={{ color: 'var(--sky)' }}>{seasonName(season)} season</span>
+            <span className="muted small">{wk > WEEKS ? 'Review week' : `Week ${Math.max(wk, 1)} of ${WEEKS} · ${daysLeft} days left`}</span>
+          </div>
+          {goals.map((g, i) => {
+            const p = toDate(season, tactics.filter((t) => t.goal_id === g.id), plans, logs, today)
+            return (
+              <div key={g.id} className="season-goal">
+                <div className="row-head"><span>{g.title}</span><span className="goal-pct">{pct(p)}</span></div>
+                <div className="bar"><div className={i % 2 ? 'alt' : ''} style={{ width: `${(p ?? 0) * 100}%` }} /></div>
+              </div>
+            )
+          })}
+        </button>
+      ) : (proj.length > 0 || intentions.length > 0) && (
+        <button className="card season-card start" onClick={() => navigate('/season', '?start=1')}>
+          <span className="ov" style={{ color: 'var(--sky)' }}>Season</span>
+          <span className="pickup-title">Start a season: 12 weeks, 1 to 3 goals.</span>
+        </button>
+      )}
 
       {proj.length > 0 && (
         <section className="section">
