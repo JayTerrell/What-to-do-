@@ -36,3 +36,6 @@ streams:
   my_chat_messages:
     auto_subscribe: true
     query: SELECT * FROM chat_messages WHERE user_id = auth.user_id()
+  my_insights:
+    auto_subscribe: true
+    query: SELECT * FROM insights WHERE user_id = auth.user_id()

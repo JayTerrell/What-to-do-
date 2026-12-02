@@ -29,6 +29,7 @@ export type State = {
   shuffleToday: boolean // a Vault shuffle day and the Vault has something in it
   words: string[] // today's words (the daily two)
   wordsOpen: number // of those, not answered yet today
+  patterns: string | null // "What I noticed is ready." on the day a new update is due
   sentToday: number
 }
 export type Reminder = { key: string; title: string; body: string; url: string }
@@ -54,13 +55,16 @@ export function plan(s: State): Reminder[] {
   const ranked = [...open].sort((a, b) => deadline(a).localeCompare(deadline(b)))
 
   // Morning summary: the count for today, the Focus top 3, then today's words.
-  if (due(mins(s.morning), s.minutes) && (ranked.length || s.words.length)) {
+  // On the day a Patterns update is ready, one more line.
+  if (due(mins(s.morning), s.minutes) && (ranked.length || s.words.length || s.patterns)) {
     const n = today.length
+    const lines = [ranked.slice(0, 3).map((i) => i.title).join(' · '), s.words.length ? `Words: ${s.words.join(', ')}` : '', s.patterns ?? '']
+    const only = !ranked.length && !s.words.length
     out.push({
       key: `morning:${s.day}`,
-      title: !ranked.length ? "Today's words" : n === 0 ? 'Nothing due today' : n === 1 ? 'One thing today' : `${n} things today`,
-      body: [ranked.slice(0, 3).map((i) => i.title).join(' · '), s.words.length ? `Words: ${s.words.join(', ')}` : ''].filter(Boolean).join('\n'),
-      url: '/',
+      title: only ? s.patterns! : !ranked.length ? "Today's words" : n === 0 ? 'Nothing due today' : n === 1 ? 'One thing today' : `${n} things today`,
+      body: (only ? ['Tap to read it.'] : lines).filter(Boolean).join('\n'),
+      url: only ? (s.patterns!.startsWith('Your') ? '/patterns?monthly' : '/patterns') : '/',
     })
   }
   // Timed items: 10 minutes before.
@@ -98,6 +102,13 @@ export function todaysWords(words: Word[], day: string) {
     .filter((w) => ((w.word_status ?? 'queue') === 'queue' && !(w.word_since && days(w.word_since) >= 5)) || (w.word_status === 'used' && w.used_on === day))
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
     .slice(0, 2)
+}
+
+/** "What I noticed" is ready every other Monday from Nov 16 (two-week windows from Nov 2); the monthly update on the 1st. */
+export function patternsDue(day: string): 'noticed' | 'monthly' | null {
+  const days = Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse('2026-11-02T12:00:00Z')) / 86_400_000)
+  if (day.endsWith('-01')) return 'monthly'
+  return days >= 14 && days % 14 === 0 ? 'noticed' : null
 }
 
 /** Local day, minutes and weekday for a time zone. */
@@ -138,6 +149,15 @@ async function tick(sb: any, webpush: any) {
     ])
     const { data: wordRows } = await sb.from('entries').select('id, title, created_at, word_status, word_since, word_answered, done_at').eq('user_id', p.id).eq('kind', 'word').in('word_status', ['queue', 'used'])
     const words = todaysWords((wordRows ?? []).map((w: any) => ({ ...w, used_on: w.done_at ? localNow(new Date(w.done_at), p.tz || 'UTC').day : null })), L.day)
+    // A Patterns line only if there were journal entries or thoughts in the period it covers.
+    const pd = patternsDue(L.day)
+    let patterns: string | null = null
+    if (pd) {
+      const from = pd === 'monthly' ? new Date(now.getTime() - 32 * 86_400_000) : new Date(now.getTime() - 15 * 86_400_000)
+      const { data: wrote } = await sb.from('entries').select('id').eq('user_id', p.id).in('kind', ['journal', 'thought']).gte('created_at', from.toISOString()).limit(1)
+      const month = new Date(`${addDays(L.day, -1)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })
+      if (wrote?.length) patterns = pd === 'monthly' ? `Your ${month} update is ready.` : 'What I noticed is ready.'
+    }
     const midweek = p.shuffle_midweek || '3'
     let shuffleToday = false
     if (midweek !== 'off' && (L.weekday === 6 || String(L.weekday) === midweek)) {
@@ -160,6 +180,7 @@ async function tick(sb: any, webpush: any) {
       sundayPlanNeeded,
       shuffleToday,
       words: words.filter((w: any) => w.word_status !== 'used').map((w) => w.title),
+      patterns,
       wordsOpen: words.filter((w: any) => w.word_status !== 'used' && w.word_answered !== L.day).length,
       sentToday: (sentRows ?? []).filter((r: any) => r.key.endsWith(`:${L.day}`)).length,
     }
