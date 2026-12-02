@@ -108,7 +108,10 @@ const chat_messages = new Table(
 // Patterns (supabase/migrations/0014_patterns.sql). See src/patterns/.
 const insights = new Table({ user_id: column.text, created_at: column.text, kind: column.text, period_start: column.text, period_end: column.text, data: column.text, seen_at: column.text })
 
-export const schema = new Schema({ items, captures, entries, profile, seasons, goals, tactics, tactic_weeks, tactic_logs, chats, chat_messages, insights })
+// Suggestions (supabase/migrations/0015_suggestions.sql). See src/suggest/.
+const suggestion_answers = new Table({ user_id: column.text, created_at: column.text, key: column.text, answer: column.text })
+
+export const schema = new Schema({ items, captures, entries, profile, seasons, goals, tactics, tactic_weeks, tactic_logs, chats, chat_messages, insights, suggestion_answers })
 
 export type Chat = { id: string; created_at: string; updated_at: string; title: string; titled: number }
 export type ChatMessage = {
