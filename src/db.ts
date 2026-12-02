@@ -53,6 +53,9 @@ const entries = new Table(
     word_status: column.text, // queue | learning | used | dropped
     word_since: column.text, // day it first came up in the daily two
     word_answered: column.text, // day you last tapped "Not yet"
+    // Patterns (0014)
+    themes: column.text, // journal and thoughts: JSON array of topics, set by the patterns function
+    about_intention: column.text, // title of the intention it is about, if any
   },
   { indexes: { kind: ['kind'] } },
 )
@@ -102,7 +105,10 @@ const chat_messages = new Table(
   { indexes: { chat: ['chat_id'] } },
 )
 
-export const schema = new Schema({ items, captures, entries, profile, seasons, goals, tactics, tactic_weeks, tactic_logs, chats, chat_messages })
+// Patterns (supabase/migrations/0014_patterns.sql). See src/patterns/.
+const insights = new Table({ user_id: column.text, created_at: column.text, kind: column.text, period_start: column.text, period_end: column.text, data: column.text, seen_at: column.text })
+
+export const schema = new Schema({ items, captures, entries, profile, seasons, goals, tactics, tactic_weeks, tactic_logs, chats, chat_messages, insights })
 
 export type Chat = { id: string; created_at: string; updated_at: string; title: string; titled: number }
 export type ChatMessage = {
@@ -151,6 +157,8 @@ export type Entry = {
   word_status: string | null
   word_since: string | null
   word_answered: string | null
+  themes: string | null
+  about_intention: string | null
 }
 
 export const db = new PowerSyncDatabase({

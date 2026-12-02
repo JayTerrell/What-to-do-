@@ -7,6 +7,8 @@ import { isShuffleDay, SLOTS, slotOf } from '../vault/shuffle'
 import { useProfile } from '../profile/profile'
 import { IconSearch } from '../shell/icons'
 import { TodaysWords, useWords } from '../words/WordsScreen'
+import { ensureInsights, parse, type Insight, type NoticedData } from '../patterns/data'
+import { periodLabel } from '../patterns/rules'
 import { dayOf } from '../today/rules'
 import { useNow } from '../today/useNow'
 import { useQuery } from '../useQuery'
@@ -19,6 +21,7 @@ export function Mind({ userId }: { userId: string }) {
   const vault = useQuery<Entry>("SELECT * FROM entries WHERE kind = 'vault' AND hidden = 0 ORDER BY created_at DESC")
   const vaultCount = vault.length
   const words = useWords()
+  useEffect(() => { ensureInsights(userId) }, [userId])
   const last = journal.at(-1)
   return (
     <div className="screen mind">
@@ -29,6 +32,7 @@ export function Mind({ userId }: { userId: string }) {
         <input name="q" placeholder="What was that video about premium brands?" aria-label="Ask your Mind" />
       </form>
 
+      <Noticed />
       <Shuffle userId={userId} today={today} weekday={now.getDay()} />
 
       <div className="card journal-card">
@@ -82,6 +86,19 @@ export function Mind({ userId }: { userId: string }) {
         </section>
       )}
     </div>
+  )
+}
+
+/** A new "What I noticed": shown on Mind until you open it. */
+function Noticed() {
+  const i = useQuery<Insight>("SELECT * FROM insights WHERE kind = 'noticed' AND seen_at IS NULL ORDER BY period_start DESC LIMIT 1")[0]
+  if (!i) return null
+  const d = parse<NoticedData>(i)
+  return (
+    <button className="card noticed-card" onClick={() => navigate('/patterns', `?id=${i.id}`)}>
+      <span className="ov">What I noticed · {periodLabel(i.period_start, i.period_end)}</span>
+      <span className="noticed-line">{d.facts[0]?.line ?? `${d.entries} ${d.entries === 1 ? 'entry' : 'entries'} in these two weeks.`}</span>
+    </button>
   )
 }
 

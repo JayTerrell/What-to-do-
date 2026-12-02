@@ -9,6 +9,8 @@ import { useDesktop } from './shell/useMediaQuery'
 import { ConfirmHost } from './shell/confirm'
 import { Mind } from './screens/screens'
 import { WordsScreen } from './words/WordsScreen'
+import { PatternsScreen } from './patterns/PatternScreens'
+import { ensureInsights } from './patterns/data'
 import { WeekScreen } from './week/WeekScreen'
 import { LifeScreen } from './life/LifeScreen'
 import { SeasonRoute } from './season/SeasonScreens'
@@ -46,7 +48,7 @@ export default function App() {
     db.connect(connector)
     const stop = startQueue() // transcribe any captures saved while offline
     // Chat questions asked offline are answered once the app is open and online again.
-    const chat = () => { answerWaiting(userId).catch(() => {}) }
+    const chat = () => { answerWaiting(userId).catch(() => {}); ensureInsights(userId) } // and any Patterns update that is due
     chat()
     window.addEventListener('online', chat)
     return () => { stop(); window.removeEventListener('online', chat) }
@@ -96,6 +98,7 @@ function Signed({ session }: { session: Session }) {
       case '/list': return <ListScreen key={location.search} />
       case '/thoughts': return <ThoughtsScreen />
       case '/words': return <WordsScreen key={location.search} />
+      case '/patterns': return <PatternsScreen key={location.search} />
       case '/journal': return <JournalScreen key={location.search} />
       case '/season': return <SeasonRoute key={location.search} userId={uid} />
       case '/vault': return <VaultScreen userId={uid} />
