@@ -87,7 +87,28 @@ const tactics = new Table({
 const tactic_weeks = new Table({ user_id: column.text, tactic_id: column.text, week: column.text, planned: column.integer })
 const tactic_logs = new Table({ user_id: column.text, tactic_id: column.text, week: column.text, done_at: column.text })
 
-export const schema = new Schema({ items, captures, entries, profile, seasons, goals, tactics, tactic_weeks, tactic_logs })
+// Chat (supabase/migrations/0013_chat.sql). See src/chat/.
+const chats = new Table({ user_id: column.text, created_at: column.text, updated_at: column.text, title: column.text, titled: column.integer })
+const chat_messages = new Table(
+  {
+    user_id: column.text, chat_id: column.text, created_at: column.text,
+    role: column.text, // user | assistant
+    content: column.text,
+    scope: column.text, // user messages: everything | vault | journal | thoughts | life | words
+    status: column.text, // user messages: pending | answered | error
+    error: column.text,
+    sources: column.text, // assistant messages: JSON array of entry ids
+  },
+  { indexes: { chat: ['chat_id'] } },
+)
+
+export const schema = new Schema({ items, captures, entries, profile, seasons, goals, tactics, tactic_weeks, tactic_logs, chats, chat_messages })
+
+export type Chat = { id: string; created_at: string; updated_at: string; title: string; titled: number }
+export type ChatMessage = {
+  id: string; chat_id: string; created_at: string; role: 'user' | 'assistant'; content: string
+  scope: string | null; status: 'pending' | 'answered' | 'error' | null; error: string | null; sources: string | null
+}
 
 export type Capture = {
   id: string

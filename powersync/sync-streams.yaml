@@ -30,3 +30,9 @@ streams:
   my_tactic_logs:
     auto_subscribe: true
     query: SELECT * FROM tactic_logs WHERE user_id = auth.user_id()
+  my_chats:
+    auto_subscribe: true
+    query: SELECT * FROM chats WHERE user_id = auth.user_id()
+  my_chat_messages:
+    auto_subscribe: true
+    query: SELECT * FROM chat_messages WHERE user_id = auth.user_id()

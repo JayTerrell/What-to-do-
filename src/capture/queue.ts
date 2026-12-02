@@ -31,7 +31,7 @@ export async function saveTypedCapture(userId: string, text: string, mode: 'jour
 
 class Skip extends Error {}
 
-async function speechToText(blob: Blob, name: string) {
+export async function speechToText(blob: Blob, name: string) {
   const form = new FormData()
   form.append('file', blob, `${name}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
   const { data, error } = await supabase.functions.invoke<{ text: string }>('transcribe', { body: form, timeout: 60_000 })

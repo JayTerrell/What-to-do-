@@ -7,7 +7,7 @@ import { useRoute } from './router'
 import { Shell } from './shell/Shell'
 import { useDesktop } from './shell/useMediaQuery'
 import { ConfirmHost } from './shell/confirm'
-import { Chat, Mind } from './screens/screens'
+import { Mind } from './screens/screens'
 import { WordsScreen } from './words/WordsScreen'
 import { WeekScreen } from './week/WeekScreen'
 import { LifeScreen } from './life/LifeScreen'
@@ -24,6 +24,8 @@ import { saveProfile, useProfile } from './profile/profile'
 import { timeZone } from './profile/reminders'
 import { useFirstSync } from './useSyncState'
 import { startQueue } from './capture/queue'
+import { answerWaiting } from './chat/data'
+import { ChatScreen } from './chat/ChatScreens'
 import { You } from './screens/You'
 
 const connector = new SupabaseConnector()
@@ -42,7 +44,12 @@ export default function App() {
   useEffect(() => {
     if (!userId) return
     db.connect(connector)
-    return startQueue() // transcribe any captures saved while offline
+    const stop = startQueue() // transcribe any captures saved while offline
+    // Chat questions asked offline are answered once the app is open and online again.
+    const chat = () => { answerWaiting(userId).catch(() => {}) }
+    chat()
+    window.addEventListener('online', chat)
+    return () => { stop(); window.removeEventListener('online', chat) }
   }, [userId])
 
   if (!configured) return <Gate><p className="muted">Missing values in <code>.env</code>.</p></Gate>
@@ -82,7 +89,7 @@ function Signed({ session }: { session: Session }) {
     switch (route) {
       case '/capture': return <CaptureScreen userId={uid} />
       case '/review': return <ReviewScreen userId={uid} />
-      case '/chat': return <Chat />
+      case '/chat': return <ChatScreen userId={uid} />
       case '/settings': return <Settings userId={uid} />
       case '/project': return <ProjectScreen key={location.search} userId={uid} />
       case '/area': return <AreaScreen key={location.search} />

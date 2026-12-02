@@ -14,7 +14,7 @@ const current = (): Route => {
 export const param = (name: string) => new URLSearchParams(window.location.search).get(name)
 
 export function navigate(to: Route, query = '') {
-  if (to === current() && !query) return
+  if (to + query === window.location.pathname + window.location.search) return // already there
   window.history.pushState({ inApp: true }, '', to + query)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
