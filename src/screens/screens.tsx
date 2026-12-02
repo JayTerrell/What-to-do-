@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { db, type Entry } from '../db'
-import { back, navigate } from '../router'
+import { navigate } from '../router'
 import { ThoughtRow } from '../mind/MindScreens'
 import { doThisWeekend, ensureShuffle, PURPOSES, purposeOf } from '../vault/data'
 import { isShuffleDay, SLOTS, slotOf } from '../vault/shuffle'
 import { useProfile } from '../profile/profile'
+import { IconSearch } from '../shell/icons'
 import { TodaysWords, useWords } from '../words/WordsScreen'
 import { dayOf } from '../today/rules'
 import { useNow } from '../today/useNow'
@@ -22,6 +23,11 @@ export function Mind({ userId }: { userId: string }) {
   return (
     <div className="screen mind">
       <h1 className="title">Mind</h1>
+
+      <form className="mind-ask" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q')?.toString().trim(); if (q) navigate('/chat', `?q=${encodeURIComponent(q)}`) }}>
+        <IconSearch />
+        <input name="q" placeholder="What was that video about premium brands?" aria-label="Ask your Mind" />
+      </form>
 
       <Shuffle userId={userId} today={today} weekday={now.getDay()} />
 
@@ -113,26 +119,5 @@ function Shuffle({ userId, today, weekday }: { userId: string; today: string; we
         )
       })}
     </section>
-  )
-}
-
-/** Full-page overlay screens (Chat) with Back at the top right, per the boards. */
-export function Overlay({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="overlay" role="dialog" aria-label={label}>
-      <header className="overlay-top">
-        <span className="ov">{label}</span>
-        <button className="ghost" onClick={() => back('/')}>Back</button>
-      </header>
-      <div className="overlay-body">{children}</div>
-    </div>
-  )
-}
-
-export function Chat() {
-  return (
-    <Overlay label="Chat">
-      <h1 className="lead center">What's on your mind, Jay?</h1>
-    </Overlay>
   )
 }
