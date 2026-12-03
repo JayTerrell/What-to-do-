@@ -659,3 +659,13 @@ a.lrow-title { color: var(--text); text-decoration: underline; text-decoration-c
 .pt-body { padding-top: max(48px, env(safe-area-inset-top)); }
 .pt-body > .back-link { align-self: flex-start; }
 .d-content .patterns .pt-body { padding-top: 8px; max-width: 640px; margin: 0; }
+
+/* Suggestion (WToday board) */
+.suggest { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; border-color: rgba(143,211,232,.28); }
+.suggest-text { display: flex; flex-direction: column; gap: 6px; }
+.suggest-why { color: var(--sky); }
+.suggest-line { font: 500 18px/1.35 var(--display); }
+.suggest-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quiet-link { color: var(--muted); font-size: 13px; margin-left: auto; }
+.d-content .suggest { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
+.d-content .suggest-acts { flex: none; }

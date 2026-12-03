@@ -39,3 +39,6 @@ streams:
   my_insights:
     auto_subscribe: true
     query: SELECT * FROM insights WHERE user_id = auth.user_id()
+  my_suggestion_answers:
+    auto_subscribe: true
+    query: SELECT * FROM suggestion_answers WHERE user_id = auth.user_id()

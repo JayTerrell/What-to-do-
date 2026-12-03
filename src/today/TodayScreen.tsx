@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SuggestionCard } from '../suggest/Suggestion'
 import { db } from '../db'
 import { Link } from '../router'
 import { today as dateLabel } from '../shell/date'
@@ -137,6 +138,7 @@ export function TodayScreen({ userId }: { userId: string }) {
               {openTactics.map((t) => <TacticRow key={t.id} t={t} userId={userId} plans={plans} logs={logs} day={day} sub={`Season tactic · ${goalShort(t.goal_id)}`} />)}
             </div>
           )}
+          <SuggestionCard userId={userId} now={now} />
         </div>
         <aside className="card dt-day">
           <span className="ov">Your day</span>
@@ -170,6 +172,8 @@ export function TodayScreen({ userId }: { userId: string }) {
           {focus.map((e) => <Card key={e.id} e={e} now={now} onEdit={setEditing} />)}
         </section>
       )}
+
+      <SuggestionCard userId={userId} now={now} />
 
       {rows.length > 0 && (
         <section className="section">
