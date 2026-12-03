@@ -15,6 +15,15 @@ Jay lists revisions; nothing is built until he says go, then all are done in one
    - Unfinished items roll forward; nothing is ever overdue.
    - Not now: season chips (Seasons), payday card (onboarding), suggestion card (v2).
 
+## Polish pass: motion, loading and saving states (Jay, Dec 3, not built yet)
+- App feels cheap: almost nothing animates (4 transitions in the whole CSS). Everything should feel intentional, like a premium wellness app.
+- Scrolling: subtle inertia, never reaching full finger speed; soft start and stop. (Phone scrolling is native, so the phone version is an experiment.)
+- Screens and tabs: no instant swaps. Soft transition on every tab change and on opening a project, list, area, chat, settings page. Page-turn style experiments come later.
+- Voice flow: visible Transcribing, Sorting and Saving states, then a clear Saved moment before returning. Today should show what was just filed.
+- Past voice entries: the list is gone from the app (You only shows unfiled captures). Bring back a Captures history.
+- Settings: a Save button on every settings change, with Saving then Saved.
+- Rules: no skeleton loaders (design rules); respect reduced motion; nothing breaks offline.
+
 ## Later
 - Progress tracker: weekly and monthly count of things accomplished (Jay, Dec 1). Do not spec yet.
 - Live transcription while talking (send audio chunks to Venice every few seconds, final clean pass at the end).
