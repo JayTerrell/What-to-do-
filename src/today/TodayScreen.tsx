@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SuggestionCard } from '../suggest/Suggestion'
+import { isFresh } from '../shell/fresh'
 import { db } from '../db'
 import { Link } from '../router'
 import { today as dateLabel } from '../shell/date'
@@ -27,7 +28,7 @@ function Card({ e, now, onEdit }: { e: TodayItem; now: Date; onEdit: (e: TodayIt
   const time = shownTime(e, now)
   const meta = [time && clock(time), e.kind === 'project_item' ? `Project · ${e.parent}` : e.parent].filter(Boolean).join(' · ')
   return (
-    <div className={`card task${e.done ? ' is-done' : ''}${c?.tone === 'final' ? ' is-final' : ''}`}>
+    <div className={`card task${e.done ? ' is-done' : ''}${c?.tone === 'final' ? ' is-final' : ''}${isFresh(e.id) ? ' fresh' : ''}`}>
       <button className={`check${e.done ? ' on' : ''}`} aria-label={e.done ? `Mark ${e.title} not done` : `Mark ${e.title} done`} aria-pressed={!!e.done} onClick={() => toggle(e)}>
         {!!e.done && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
       </button>
@@ -123,7 +124,7 @@ export function TodayScreen({ userId }: { userId: string }) {
                 const c = countdown(e, now)
                 const time = shownTime(e, now)
                 return (
-                  <div key={e.id} className={`lrow${e.done ? ' is-done' : ''}`}>
+                  <div key={e.id} className={`lrow${e.done ? ' is-done' : ''}${isFresh(e.id) ? ' fresh' : ''}`}>
                     <button className={`check round${e.done ? ' on' : ''}`} aria-label={e.done ? `Mark ${e.title} not done` : `Mark ${e.title} done`} aria-pressed={!!e.done} onClick={() => toggle(e)}>
                       {!!e.done && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
                     </button>

@@ -84,7 +84,7 @@ function useShortcuts() {
 // Which sidebar tab a full-page screen belongs to.
 const TAB_OF: Partial<Record<Route, Route>> = {
   '/project': '/life', '/area': '/life', '/list': '/life', '/season': '/life',
-  '/thoughts': '/mind', '/journal': '/mind', '/vault': '/mind', '/share': '/mind', '/settings': '/you',
+  '/thoughts': '/mind', '/journal': '/mind', '/vault': '/mind', '/share': '/mind', '/settings': '/you', '/captures': '/you',
 }
 
 export function Shell({ route, userId, children }: { route: Route; userId: string; children: ReactNode }) {

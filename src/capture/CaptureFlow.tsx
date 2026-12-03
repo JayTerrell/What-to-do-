@@ -3,6 +3,7 @@ import { db, type Capture } from '../db'
 import { back } from '../router'
 import { confirmDelete } from '../shell/confirm'
 import { Recorder } from './Recorder'
+import { SavedMark, Spinner, Working } from '../shell/Working'
 import { Review } from './Review'
 import { appendToCapture, deleteCapture, setTranscript, sortNow, transcribeNow } from './queue'
 
@@ -84,11 +85,12 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
           : <button className="back-link" onClick={cancel}>Cancel</button>}
       </header>
 
-      {mode === 'review' && capture.status === 'routed' ? (
+      {/* Review stays up while it saves ('filed'): its Saving and Saved moments are the way out. */}
+      {mode === 'review' && (capture.status === 'routed' || capture.status === 'filed') ? (
         <Review capture={capture} userId={userId} />
       ) : mode === 'edit' ? (
         <>
-          <div className="capture-body">
+          <div className="capture-body stage" key="edit">
             <textarea className="edit-words" value={draft} autoFocus onChange={(e) => setDraft(e.target.value)} aria-label="Your words" />
           </div>
           <footer className="capture-foot">
@@ -97,9 +99,12 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
         </>
       ) : (
         <>
-          <div className="capture-body">
-            {waiting && <p className="ov">{online ? 'Transcribing' : 'Saved'}</p>}
+          <div className="capture-body stage" key="words">
+            {waiting && online && !words && <Working label="Writing down what you said" />}
+            {waiting && !online && <p className="saved-note"><SavedMark size={20} />Saved. I'll write it down when you're back online.</p>}
             {words && <p className="transcript">{words}</p>}
+            {adding && online && <Working inline label="Adding that" />}
+            {mode === 'review' && !shownError && online && <Working inline label="Sorting what you said" />}
             {words && !adding && mode === 'words' && (
               <div className="word-actions">
                 <button className="pill" disabled={!online} onClick={() => setMode('more')}>Add more</button>
@@ -115,7 +120,7 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
           </div>
           <footer className="capture-foot">
             {mode === 'review' && !shownError && online ? (
-              <button className="primary tall" disabled>Sorting</button>
+              <button className="primary tall" disabled aria-busy="true"><span className="btn-busy"><Spinner />Sorting</span></button>
             ) : !words || !online || shownError ? (
               // Can't sort right now: keep it on You and finish later.
               <button className="primary tall" disabled={waiting && online && !shownError} onClick={() => back('/')}>Done</button>

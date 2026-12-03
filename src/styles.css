@@ -669,3 +669,99 @@ a.lrow-title { color: var(--text); text-decoration: underline; text-decoration-c
 .quiet-link { color: var(--muted); font-size: 13px; margin-left: auto; }
 .d-content .suggest { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
 .d-content .suggest-acts { flex: none; }
+
+/* ---------------------------------------------------------------------------------------------
+   Motion. One set of timings for the whole app; nothing here runs with reduced motion. */
+:root { --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); }
+
+/* Screen changes (View Transitions, set up in router.tsx). The top bar, bottom bar and sidebar stay put. */
+.p-top { view-transition-name: p-top; }
+.p-nav { view-transition-name: p-nav; }
+.d-side { view-transition-name: d-side; }
+.d-top { view-transition-name: d-top; }
+::view-transition { background: var(--bg); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-nav="forward"]::view-transition-old(root) { animation: nav-push-old 360ms var(--ease-out) both; }
+:root[data-nav="forward"]::view-transition-new(root) { animation: nav-push-new 360ms var(--ease-out) both; }
+:root[data-nav="back"]::view-transition-old(root) { z-index: 2; animation: nav-pop-old 300ms var(--ease-out) both; }
+:root[data-nav="back"]::view-transition-new(root) { animation: nav-pop-new 300ms var(--ease-out) both; }
+:root[data-nav="tab"]::view-transition-new(root) { animation: nav-fade 260ms var(--ease-out) both; }
+:root[data-nav="soft"]::view-transition-new(root) { animation: nav-fade 200ms ease-out both; }
+:root[data-nav="reveal"]::view-transition-new(root) { animation: nav-reveal 560ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes nav-push-old { to { transform: translateX(-14px); opacity: .9; } }
+@keyframes nav-push-new { from { opacity: 0; transform: translateX(28px); } }
+@keyframes nav-pop-old { to { opacity: 0; transform: translateX(28px); } }
+@keyframes nav-pop-new { from { opacity: .9; transform: translateX(-14px); } }
+@keyframes nav-fade { from { opacity: 0; } }
+/* The bars that don't exist on the next screen (phone full-page screens) leave quickly. */
+::view-transition-old(p-nav), ::view-transition-old(p-top) { animation-duration: 140ms; }
+@keyframes nav-reveal {
+  from { clip-path: circle(0px at var(--rx, 90%) var(--ry, 48px)); }
+  to { clip-path: circle(160vmax at var(--rx, 90%) var(--ry, 48px)); }
+}
+
+/* Things arriving on a screen rise in, one after another. Sections that appear when data arrives do the same. */
+.screen > :not(.scrim), .detail > :not(.scrim) { animation: rise 460ms var(--ease-out) both; }
+.screen > :not(.scrim):nth-child(2), .detail > :not(.scrim):nth-child(2) { animation-delay: 40ms; }
+.screen > :not(.scrim):nth-child(3), .detail > :not(.scrim):nth-child(3) { animation-delay: 80ms; }
+.screen > :not(.scrim):nth-child(4), .detail > :not(.scrim):nth-child(4) { animation-delay: 120ms; }
+.screen > :not(.scrim):nth-child(5), .detail > :not(.scrim):nth-child(5) { animation-delay: 160ms; }
+.screen > :not(.scrim):nth-child(n+6), .detail > :not(.scrim):nth-child(n+6) { animation-delay: 200ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.stage { animation: fade-in 320ms ease-out both; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Sheets and dialogs */
+.scrim { animation: fade-in 220ms ease-out both; }
+.dialog { animation: sheet-in 340ms var(--ease-out) both; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(20px) scale(.985); } }
+
+/* Pressing feels like something: buttons give a little, rows tint. */
+.primary, .ghost, .pill, .act, .starter, .scope-chip, .src-chip, .chip-s, .back-pill, .askpill, .p-mic, .check, .icon-btn {
+  transition: transform .2s var(--ease-out), background-color .25s ease, border-color .25s ease, color .25s ease, opacity .25s ease;
+}
+.primary:active:not(:disabled), .ghost:active:not(:disabled), .pill:active, .act:active:not(:disabled), .starter:active, .scope-chip:active,
+.src-chip:active, .chip-s:active, .back-pill:active, .askpill:active, .p-mic:active, .check:active { transform: scale(.96); }
+.set-row, .chat-link, .th-main, .lrow-text, .tile, .vrow, .noticed-card, .journal-open, .task-text, .tl-row, .radio, .side, .navi, .pt-topic {
+  transition: background-color .25s ease, color .25s ease, opacity .25s ease;
+}
+.set-row:active, .chat-link:active, .th-main:active, .lrow-text:active, .tile:active, .vrow:active, .noticed-card:active, .task-text:active, .radio:active { background-color: rgba(255, 255, 255, .05); }
+.primary:disabled { transition: opacity .3s ease; }
+.primary[aria-busy="true"]:disabled { opacity: 1; }
+
+/* Working: the orb breathes while something is happening, and every wait says what it is. */
+.working { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 56px 0 24px; text-align: center; }
+.working-label { font: 400 20px/1.35 var(--display); letter-spacing: -.01em; }
+.working.inline { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 4px 0; }
+.working.inline .working-label { font: 600 14px var(--sans); color: var(--muted); letter-spacing: 0; }
+.ell i { font-style: normal; animation: ell 1.4s ease-in-out infinite; }
+.ell i:nth-child(2) { animation-delay: .18s; }
+.ell i:nth-child(3) { animation-delay: .36s; }
+@keyframes ell { 0%, 70%, 100% { opacity: .2; } 30% { opacity: 1; } }
+.spin { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(11, 17, 19, .22); border-top-color: #0b1113; animation: spin .8s linear infinite; vertical-align: -3px; margin-right: 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-busy { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Saved: a check that draws itself. */
+.saved-mark circle { stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw .5s var(--ease-out) forwards; }
+.saved-mark path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .36s .32s var(--ease-out) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.saved-mark { color: var(--green); }
+.btn-busy .saved-mark { color: #0b1113; margin-right: 8px; }
+.saved-screen { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg); animation: fade-in 260ms ease-out both; text-align: center; padding: 20px; }
+.saved-title { font: 400 26px/1.2 var(--display); letter-spacing: -.02em; animation: rise 460ms .25s var(--ease-out) both; }
+.saved-sub { margin: 0; color: var(--muted); font-size: 14px; animation: rise 460ms .35s var(--ease-out) both; }
+.d-content .saved-screen { position: absolute; z-index: 5; border-radius: 20px; }
+.saved-note { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 14px var(--sans); color: var(--muted); }
+
+/* What you just filed glows on Today for a moment. */
+.fresh { animation: fresh 2.6s ease-out 1 both; }
+@keyframes fresh { from { border-color: rgba(143, 211, 232, .7); background-color: rgba(143, 211, 232, .16); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen > :not(.scrim), .detail > :not(.scrim), .stage, .scrim, .dialog, .saved-screen, .saved-title, .saved-sub, .fresh, .ell i { animation: none !important; }
+  .saved-mark circle, .saved-mark path { animation: none; stroke-dashoffset: 0; }
+  .primary, .ghost, .pill, .act, .starter, .scope-chip, .src-chip, .chip-s, .back-pill, .askpill, .p-mic, .check { transition: none; }
+  .spin { animation-duration: 1.6s; }
+}
+.became-kind { color: var(--sky); font-weight: 700; margin-right: 8px; }

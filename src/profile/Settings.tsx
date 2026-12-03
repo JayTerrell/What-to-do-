@@ -23,6 +23,7 @@ export function Settings({ userId }: { userId: string }) {
   if (edit === 'rhythm') return <EditRhythm userId={userId} profile={p} />
   if (edit === 'payday') return <EditPayday userId={userId} profile={p} />
   if (edit === 'shuffle') return <EditShuffle userId={userId} profile={p} />
+  if (edit === 'reminders') return <EditReminders userId={userId} profile={p} />
 
   const today = new Date().toLocaleDateString('en-CA')
   const next = nextPaydays({ cadence: p.pay_cadence, next: p.pay_next, days: p.pay_days }, today, 1)[0]
@@ -52,7 +53,12 @@ export function Settings({ userId }: { userId: string }) {
             <Row label="Evening check-in" value={p.checkin ? timeLabel(p.checkin) : 'Off'} onClick={() => open('rhythm')} />
           </div>
         </section>
-        <Reminders userId={userId} profile={p} />
+        <section className="section">
+          <h2 className="ov">Reminders</h2>
+          <div className="card set-group">
+            <Row label="Reminders" value={p.reminders_on ? `On · ${timeLabel(p.morning_time || '08:00')}` : 'Off'} onClick={() => open('reminders')} />
+          </div>
+        </section>
         <section className="section">
           <h2 className="ov">Mind</h2>
           <div className="card set-group">
@@ -74,7 +80,8 @@ function EditRhythm({ userId, profile }: { userId: string; profile: Profile }) {
   const [rhythm, setRhythm] = useState<Rhythm>(profile)
   return (
     <Step title="Your rhythm" sub="So I know when you're free." onBack={() => back('/settings')} button="Save"
-      onNext={async () => { await saveProfile(userId, { name: rhythm.name?.trim() || null, work_days: rhythm.work_days, work_start: rhythm.work_start, work_end: rhythm.work_end, checkin: rhythm.checkin }); back('/settings') }}>
+      onNext={() => saveProfile(userId, { name: rhythm.name?.trim() || null, work_days: rhythm.work_days, work_start: rhythm.work_start, work_end: rhythm.work_end, checkin: rhythm.checkin })}
+      afterSave={() => back('/settings')}>
       <RhythmFields value={rhythm} onChange={setRhythm} />
     </Step>
   )
@@ -83,14 +90,13 @@ function EditRhythm({ userId, profile }: { userId: string; profile: Profile }) {
 function EditPayday({ userId, profile }: { userId: string; profile: Profile }) {
   const [pay, setPay] = useState<PaySchedule>({ cadence: profile.pay_cadence, next: profile.pay_next, days: profile.pay_days })
   const [stage, setStage] = useState<'cadence' | 'date'>('cadence')
-  const save = async (s: PaySchedule) => {
-    await saveProfile(userId, { pay_cadence: s.cadence ?? 'none', pay_next: s.next, pay_days: s.days })
-    back('/settings')
-  }
+  const save = (s: PaySchedule) => saveProfile(userId, { pay_cadence: s.cadence ?? 'none', pay_next: s.next, pay_days: s.days })
+  const done = () => back('/settings')
+  const none = !pay.cadence || pay.cadence === 'none'
   if (stage === 'cadence') {
     return (
-      <Step title="How often do you get paid?" sub="Just the schedule. I never ask for amounts." onBack={() => back('/settings')} button="Continue"
-        onNext={() => (!pay.cadence || pay.cadence === 'none' ? save({ cadence: 'none', next: null, days: null }) : setStage('date'))}>
+      <Step title="How often do you get paid?" sub="Just the schedule. I never ask for amounts." onBack={() => back('/settings')} button={none ? 'Save' : 'Continue'}
+        onNext={() => (none ? save({ cadence: 'none', next: null, days: null }) : setStage('date'))} afterSave={none ? done : undefined}>
         <CadenceFields value={pay.cadence} onChange={(cadence) => setPay({
           cadence,
           next: cadence === pay.cadence ? pay.next : null,
@@ -101,46 +107,37 @@ function EditPayday({ userId, profile }: { userId: string; profile: Profile }) {
   }
   return (
     <Step title={payDateTitle(pay.cadence)} sub="Tap the date. I'll work out the rest." onBack={() => setStage('cadence')} button="Save"
-      disabled={!payDateReady(pay)} onNext={() => save(pay)}>
+      disabled={!payDateReady(pay)} onNext={() => save(pay)} afterSave={done}>
       <PayDateFields value={pay} onChange={setPay} />
     </Step>
   )
 }
 
-/** Reminders: one switch for all of them, and the morning summary time. */
-function Reminders({ userId, profile }: { userId: string; profile: Profile }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const on = !!profile.reminders_on
-  const toggle = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      if (on) await disableReminders(userId)
-      else await enableReminders(userId)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
+/** Reminders: one switch for all of them, and the morning summary time. Save asks for permission when turning them on. */
+function EditReminders({ userId, profile }: { userId: string; profile: Profile }) {
+  const [on, setOn] = useState(!!profile.reminders_on)
+  const [time, setTime] = useState(profile.morning_time || '08:00')
+  const supported = pushSupported()
   return (
-    <section className="section">
-      <h2 className="ov">Reminders</h2>
+    <Step title="Reminders" onBack={() => back('/settings')} button="Save" disabled={!supported && !profile.reminders_on}
+      onNext={async () => {
+        if (on !== !!profile.reminders_on) await (on ? enableReminders(userId) : disableReminders(userId))
+        if (on && time !== profile.morning_time) await saveProfile(userId, { morning_time: time })
+      }}
+      afterSave={() => back('/settings')}>
       <div className="card set-group">
-        <button className="set-row" role="switch" aria-checked={on} disabled={busy || !pushSupported()} onClick={toggle}>
+        <button className="set-row" role="switch" aria-checked={on} disabled={!supported} onClick={() => setOn(!on)}>
           <span>Reminders</span><span className={`switch${on ? ' on' : ''}`} aria-hidden="true"><i /></span>
         </button>
         {on && (
           <label className="set-row">
             <span>Morning summary</span>
-            <input className="set-time" type="time" value={profile.morning_time || '08:00'}
-              onChange={(e) => e.target.value && saveProfile(userId, { morning_time: e.target.value })} />
+            <input className="set-time" type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} />
           </label>
         )}
       </div>
-      {error && <p className="error small">{error}</p>}
-    </section>
+      {!supported && <p className="muted small">This browser can't show reminders. On iPhone, add Life OS to the Home Screen first.</p>}
+    </Step>
   )
 }
 
@@ -151,7 +148,7 @@ function EditShuffle({ userId, profile }: { userId: string; profile: Profile }) 
   const [value, setValue] = useState(profile.shuffle_midweek || '3')
   return (
     <Step title="Vault shuffle" sub="A few things from your Vault, with the evening check-in." onBack={() => back('/settings')} button="Save"
-      onNext={async () => { await saveProfile(userId, { shuffle_midweek: value }); back('/settings') }}>
+      onNext={() => saveProfile(userId, { shuffle_midweek: value })} afterSave={() => back('/settings')}>
       <div className="radio-list" role="radiogroup" aria-label="Vault shuffle">
         {MIDWEEK.map((m) => (
           <button key={m.value} type="button" role="radio" aria-checked={value === m.value} className={`radio${value === m.value ? ' on' : ''}`} onClick={() => setValue(m.value)}>

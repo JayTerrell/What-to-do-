@@ -34,6 +34,7 @@ function LookingBack() {
 }
 
 export function You({ email, name }: { email: string; name: string }) {
+  const total = useQuery<{ n: number }>('SELECT count(*) AS n FROM captures')[0]?.n ?? 0
   return (
     <div className="screen you">
       <h1 className="title">You</h1>
@@ -44,6 +45,7 @@ export function You({ email, name }: { email: string; name: string }) {
       <Captures />
       <LookingBack />
       <div className="card set-group">
+        {total > 0 && <Link to="/captures" className="set-row"><span>Captures</span><span className="set-value">{total} <span aria-hidden="true">›</span></span></Link>}
         <Link to="/settings" className="set-row"><span>Settings</span><span className="set-value">Payday, rhythm, reminders <span aria-hidden="true">›</span></span></Link>
       </div>
     </div>
