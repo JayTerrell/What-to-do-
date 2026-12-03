@@ -119,7 +119,8 @@ async function describe(error: unknown) {
 }
 
 /** File a reviewed capture: one entry per proposed item, all saved on the device first. */
-export async function fileCapture(captureId: string, userId: string, items: Proposed[]) {
+export async function fileCapture(captureId: string, userId: string, items: Proposed[]): Promise<string[]> {
+  const filed: string[] = [] // ids of what was added (it glows on Today)
   const now = new Date().toISOString()
   const today = new Date().toLocaleDateString('en-CA')
   await db.writeTransaction(async (tx) => {
@@ -135,10 +136,12 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
       if (i.kind === 'word') {
         // Saying a word you already have adds no copy.
         if (await tx.getOptional("SELECT id FROM entries WHERE kind = 'word' AND lower(title) = lower(?)", [i.title])) continue
+        const wid = crypto.randomUUID()
         await tx.execute(
-          "INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, parent, original, purpose, word_status, done, starred, hidden, labels_fixed) VALUES (uuid(), ?, ?, ?, 'word', ?, ?, ?, 'learn', 'queue', 0, 0, 0, 0)",
-          [userId, captureId, now, i.title, i.parent, i.original ?? null],
+          "INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, parent, original, purpose, word_status, done, starred, hidden, labels_fixed) VALUES (?, ?, ?, ?, 'word', ?, ?, ?, 'learn', 'queue', 0, 0, 0, 0)",
+          [wid, userId, captureId, now, i.title, i.parent, i.original ?? null],
         )
+        filed.push(wid)
         continue
       }
       // Saying the same list item again (e.g. "finished Dune") updates it instead of adding a copy.
@@ -150,15 +153,18 @@ export async function fileCapture(captureId: string, userId: string, items: Prop
           continue
         }
       }
+      const id = crypto.randomUUID()
       await tx.execute(
-        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, time, url, item_type, done, done_at, original, mood, thought_kind) VALUES (uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [userId, captureId, now, i.kind, i.title, i.body, i.parent, due, time, i.url, itemType, done, done ? now : null, original, mood, thoughtKind],
+        'INSERT INTO entries (id, user_id, capture_id, created_at, kind, title, body, parent, due, time, url, item_type, done, done_at, original, mood, thought_kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, userId, captureId, now, i.kind, i.title, i.body, i.parent, due, time, i.url, itemType, done, done ? now : null, original, mood, thoughtKind],
       )
+      filed.push(id)
     }
     await tx.execute("UPDATE captures SET status = 'filed' WHERE id = ?", [captureId])
   })
   void labelWaiting() // anything filed to the Vault gets its labels and key points
   void defineWaiting() // and words their definitions
+  return filed
 }
 
 // ---------------------------------------------------------------------------

@@ -10,6 +10,7 @@ import { ConfirmHost } from './shell/confirm'
 import { Mind } from './screens/screens'
 import { WordsScreen } from './words/WordsScreen'
 import { PatternsScreen } from './patterns/PatternScreens'
+import { CapturesScreen } from './capture/History'
 import { ensureInsights } from './patterns/data'
 import { WeekScreen } from './week/WeekScreen'
 import { LifeScreen } from './life/LifeScreen'
@@ -99,6 +100,7 @@ function Signed({ session }: { session: Session }) {
       case '/thoughts': return <ThoughtsScreen />
       case '/words': return <WordsScreen key={location.search} />
       case '/patterns': return <PatternsScreen key={location.search} />
+      case '/captures': return <CapturesScreen />
       case '/journal': return <JournalScreen key={location.search} />
       case '/season': return <SeasonRoute key={location.search} userId={uid} />
       case '/vault': return <VaultScreen userId={uid} />

@@ -7,6 +7,7 @@ import { back, navigate, param, replace } from '../router'
 import { confirmDelete } from '../shell/confirm'
 import { IconBack, IconChats, IconMic, IconSend } from '../shell/icons'
 import { Orb } from '../shell/Orb'
+import { Working } from '../shell/Working'
 import { useDesktop } from '../shell/useMediaQuery'
 import { useQuery } from '../useQuery'
 import { answerWaiting, ask, chatWhen, deleteChat, renameChat, retry, SCOPES, sourceChip, sourceLink, type Scope } from './data'
@@ -96,8 +97,9 @@ function Recent() {
 }
 
 function ChatLink({ c, on }: { c: ChatRow; on?: boolean }) {
+  const desktop = useDesktop()
   return (
-    <button className={`chat-link${on ? ' on' : ''}`} onClick={() => navigate('/chat', `?id=${c.id}`)}>
+    <button className={`chat-link${on ? ' on' : ''}`} onClick={() => navigate('/chat', `?id=${c.id}`, desktop ? 'soft' : 'forward')}>
       <span className="chat-link-top"><span className="chat-link-title">{c.title}</span><span className="chat-link-when">{chatWhen(c.updated_at)}</span></span>
       {c.last && <span className="chat-link-last">{c.last.replace(/^> /gm, '')}</span>}
     </button>
@@ -138,7 +140,7 @@ function Conversation({ id, userId }: { id: string; userId: string }) {
   return (
     <div className="ask-convo">
       <header className="ask-head">
-        <button className="icon-btn" aria-label="All chats" onClick={() => navigate('/chat')}><IconChats /></button>
+        <button className="icon-btn" aria-label="All chats" onClick={() => navigate('/chat', '', 'back')}><IconChats /></button>
         {renaming !== null ? (
           <form onSubmit={(e) => { e.preventDefault(); if (renaming.trim()) renameChat(id, renaming); setRenaming(null) }} className="ask-rename">
             <input autoFocus value={renaming} onChange={(e) => setRenaming(e.target.value)} onBlur={() => { if (renaming.trim()) renameChat(id, renaming); setRenaming(null) }} aria-label="Chat name" />
@@ -151,7 +153,7 @@ function Conversation({ id, userId }: { id: string; userId: string }) {
         {messages.map((m) => m.role === 'user' ? (
           <div key={m.id} className="ask-q-wrap">
             <div className="ask-q">{m.content}</div>
-            {m.status === 'pending' && <span className="muted small">{navigator.onLine ? 'Looking through your notes...' : "Waiting for a connection. I'll answer when you're back online."}</span>}
+            {m.status === 'pending' && (navigator.onLine ? <Working inline label="Looking through your notes" /> : <span className="muted small">Waiting for a connection. I'll answer when you're back online.</span>)}
             {m.status === 'error' && <span className="ask-err">{m.error} <button className="link-btn" onClick={() => retry(userId, m.id)}>Try again</button></span>}
           </div>
         ) : (

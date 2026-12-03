@@ -1,12 +1,35 @@
 import { useState, type ReactNode } from 'react'
+import { SavedMark, Spinner, wait } from '../shell/Working'
 import { CADENCES, nextPaydays, ordinal, shortDate, type Cadence, type PaySchedule } from './payday'
 import { dayLetter, WEEK_ORDER, type Profile } from './profile'
 
-/** Full-page step: back arrow, progress, title, body, one button at the bottom (onboarding and settings). */
-export function Step({ step, of, title, sub, onBack, button, onNext, disabled, children }: {
+/**
+ * Full-page step: back arrow, progress, title, body, one button at the bottom (onboarding and settings).
+ * With `afterSave` the button saves visibly: Saving, then Saved, then `afterSave` runs (settings pages).
+ * A failure stays on the page with its message.
+ */
+export function Step({ step, of, title, sub, onBack, button, onNext, afterSave, disabled, children }: {
   step?: number; of?: number; title: string; sub?: string; onBack: () => void
-  button: string; onNext: () => void; disabled?: boolean; children?: ReactNode
+  button: string; onNext: () => void | Promise<void>; afterSave?: () => void; disabled?: boolean; children?: ReactNode
 }) {
+  const [phase, setPhase] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [error, setError] = useState('')
+  const press = async () => {
+    if (!afterSave) return void onNext()
+    setPhase('saving')
+    setError('')
+    try {
+      const t0 = Date.now()
+      await onNext()
+      await wait(Math.max(0, 650 - (Date.now() - t0)))
+      setPhase('saved')
+      await wait(850)
+      afterSave()
+    } catch (e) {
+      setError((e as Error).message)
+      setPhase('idle')
+    }
+  }
   return (
     <div className="capture onb">
       <div className="glow" aria-hidden="true" />
@@ -25,9 +48,12 @@ export function Step({ step, of, title, sub, onBack, button, onNext, disabled, c
           {sub && <p className="muted">{sub}</p>}
         </div>
         {children}
+        {error && <p className="error small" role="alert">{error}</p>}
       </div>
       <footer className="capture-foot">
-        <button className="primary tall" disabled={disabled} onClick={onNext}>{button}</button>
+        <button className="primary tall" disabled={disabled || phase !== 'idle'} aria-busy={phase !== 'idle'} onClick={press}>
+          {phase === 'saving' ? <span className="btn-busy"><Spinner />Saving</span> : phase === 'saved' ? <span className="btn-busy"><SavedMark size={18} />Saved</span> : button}
+        </button>
       </footer>
     </div>
   )
