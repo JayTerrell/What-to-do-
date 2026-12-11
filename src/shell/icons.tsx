@@ -9,6 +9,7 @@ export const IconYou = () => (<svg {...base}><circle cx="12" cy="9" r="3.5" /><p
 export const IconMic = ({ size = 22 }: { size?: number }) => (<svg {...base} width={size} height={size} strokeWidth={1.8}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>)
 export const IconSearch = () => (<svg {...base}><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>)
 export const IconPause = () => (<svg {...base} width={26} height={26} strokeWidth={2.2}><path d="M9 6v12M15 6v12" /></svg>)
+export const IconPlay = () => (<svg {...base} width={26} height={26} strokeWidth={1.6}><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor" /></svg>)
 export const IconRedo = () => (<svg {...base} width={20} height={20}><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></svg>)
 export const IconBack = () => (<svg {...base} width={16} height={16} strokeWidth={2}><path d="M15 5l-7 7 7 7" /></svg>)
 export const IconChats = () => (<svg {...base} width={20} height={20} strokeWidth={1.8}><path d="M4 7h16M4 12h10M4 17h16" /></svg>)

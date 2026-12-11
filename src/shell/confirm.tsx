@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 
 // One app-wide "Are you sure?" dialog. Call `confirmDelete(...)` anywhere; <ConfirmHost /> renders it.
-type Ask = { message: string; action: string; resolve: (ok: boolean) => void }
+type Ask = { message: string; action: string; keep: string; resolve: (ok: boolean) => void }
 let show: ((a: Ask) => void) | null = null
 
-export function confirmDelete(message: string, action = 'Delete'): Promise<boolean> {
-  return new Promise((resolve) => (show ? show({ message, action, resolve }) : resolve(window.confirm(message))))
+export function confirmDelete(message: string, action = 'Delete', keep = 'Keep'): Promise<boolean> {
+  return new Promise((resolve) => (show ? show({ message, action, keep, resolve }) : resolve(window.confirm(message))))
 }
 
 export function ConfirmHost() {
@@ -24,7 +24,7 @@ export function ConfirmHost() {
       <div className="dialog" role="alertdialog" aria-modal="true" aria-label={ask.message} onClick={(e) => e.stopPropagation()}>
         <p className="dialog-text">{ask.message}</p>
         <div className="dialog-actions">
-          <button className="ghost" autoFocus onClick={() => done(false)}>Keep</button>
+          <button className="ghost" autoFocus onClick={() => done(false)}>{ask.keep}</button>
           <button className="danger" onClick={() => done(true)}>{ask.action}</button>
         </div>
       </div>
