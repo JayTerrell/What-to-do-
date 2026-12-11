@@ -236,13 +236,10 @@ export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', t
               <span className={`listen-label ${state}`}>{status && <i className="listen-dot" aria-hidden="true" />}{status}</span>
             </div>
 
-            <div className="rec-card">
+            <div className="rec-controls">
+              <button className="round small" aria-label="Start over" disabled={state === 'ready'} onClick={discard}><IconRedo /></button>
+              <button className={`round big${state === 'recording' ? ' on' : ''}`} aria-label={main.label} onClick={main.on}>{main.icon}</button>
               <span className={`rec-time ${state}`} role="timer">{clock(elapsed)}</span>
-              <div className="rec-controls">
-                <button className="round small" aria-label="Start over" disabled={state === 'ready'} onClick={discard}><IconRedo /></button>
-                <button className={`round big${state === 'recording' ? ' on' : ''}`} aria-label={main.label} onClick={main.on}>{main.icon}</button>
-                <span className="round small spacer" aria-hidden="true" />
-              </div>
             </div>
 
             <button className="intro-go" disabled={state === 'ready'} onClick={finish}>{doneLabel}</button>
