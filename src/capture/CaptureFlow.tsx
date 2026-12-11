@@ -54,6 +54,7 @@ export function CaptureFlow({ id, userId }: { id: string; userId: string }) {
   if (mode === 'more') {
     return (
       <Recorder
+        intro={false}
         onCancel={() => setMode('words')}
         onFinish={async (r) => {
           setMode('words')

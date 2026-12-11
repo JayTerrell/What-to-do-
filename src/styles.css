@@ -187,7 +187,19 @@ input { font: inherit; }
 .capture-row a { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; width: 100%; }
 
 /* Record screen controls */
-.recorder { gap: 40px; }
+.recorder { gap: 40px; justify-content: center; padding-top: 0; padding-bottom: 120px; }
+/* Prompt screen: the group sits a touch above true centre, which reads as centred. */
+.capture-intro { justify-content: center; gap: 28px; padding: 0 20px 96px; }
+.intro-head { display: flex; flex-direction: column; gap: 10px; }
+.intro-title { margin: 0; font: 400 32px/1.14 var(--display); letter-spacing: -.03em; text-wrap: pretty; }
+.intro-sub { margin: 0; font-size: 16px; line-height: 1.6; color: rgba(255,255,255,.56); text-wrap: pretty; }
+.intro-actions { display: flex; flex-direction: column; gap: 10px; }
+.intro-go, .intro-alt { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 20px; cursor: pointer; transition: transform .2s var(--ease-out), background-color .25s ease; }
+.intro-go { min-height: 58px; border: 0; background: linear-gradient(120deg, #8fd3e8, #a8c7bd 52%, #e8e2d4); color: #0b1113; font: 700 16px var(--sans); box-shadow: 0 14px 40px rgba(47,127,184,.4); }
+.intro-alt { min-height: 54px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.8); font: 600 15px var(--sans); }
+.intro-go:active, .intro-alt:active { transform: scale(.97); }
+.d-content .capture-intro { min-height: 62vh; padding: 0 0 40px; max-width: 520px; }
+.d-content .recorder { min-height: 62vh; padding-bottom: 40px; }
 .meter { display: flex; align-items: center; gap: 18px; min-height: 76px; }
 .timer { margin-left: auto; font: 300 22px var(--display); font-variant-numeric: tabular-nums; color: var(--muted); }
 .rec-controls { display: flex; align-items: center; justify-content: center; gap: 28px; }

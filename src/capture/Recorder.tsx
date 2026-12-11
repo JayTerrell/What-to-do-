@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconMic, IconPause, IconRedo } from '../shell/icons'
+import { useProfile } from '../profile/profile'
 import { startRecording, type Recording } from './recorder'
 
-type State = 'ready' | 'recording' | 'paused' | 'blocked'
+type State = 'intro' | 'ready' | 'recording' | 'paused' | 'blocked'
 type Rec = Awaited<ReturnType<typeof startRecording>>
 const BARS = 8
 
@@ -11,11 +12,39 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+const GREETINGS = [
+  "What's on your mind",
+  'What are you thinking about',
+  'Anything on your mind',
+  "What's going on",
+  'What do you want to get down',
+  "What's on your list",
+  'What should we capture',
+  'Got something to get out of your head',
+]
+
+/** "What's on your mind?" -> "What's on your mind, Jay?" once the name is known. */
+const withName = (line: string, name: string | null | undefined) => {
+  const first = name?.trim().split(/\s+/)[0]
+  return first ? line.replace(/\?$/, `, ${first}?`) : line
+}
+
+/** A different opening line each visit, never the same one twice in a row. */
+function pickGreeting() {
+  let last = -1
+  try { last = Number(localStorage.getItem('lifeos.greeting') ?? -1) } catch { /* private mode: no memory, still works */ }
+  let i = Math.floor(Math.random() * GREETINGS.length)
+  if (i === last) i = (i + 1) % GREETINGS.length
+  try { localStorage.setItem('lifeos.greeting', String(i)) } catch { /* ignore */ }
+  return `${GREETINGS[i]}?`
+}
+
 /**
- * Record screen. Nothing records until the middle button is tapped, and nothing is saved
+ * Record screen. Opens on a short prompt with Start talking and Type instead; Start talking begins
+ * recording straight away. Nothing records until the middle button is tapped, and nothing is saved
  * until "That's everything". Cancel throws the recording away without asking.
  */
-export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', title, sub, footnote }: {
+export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', title, sub, footnote, intro = true }: {
   onCancel: () => void
   onFinish: (r: Recording) => void
   /** Optional: offer "Type instead" (typing or pasting a link). */
@@ -25,8 +54,13 @@ export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', t
   title?: string
   sub?: string
   footnote?: string
+  /** Open on the prompt screen. Off for "Add more", which goes straight to the record button. */
+  intro?: boolean
 }) {
-  const [state, setState] = useState<State>('ready')
+  const profile = useProfile()
+  // Pick the line once; the name is added when the profile has loaded.
+  const [line] = useState(() => pickGreeting())
+  const [state, setState] = useState<State>(intro ? 'intro' : 'ready')
   const [typing, setTyping] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const rec = useRef<Rec | null>(null)
@@ -82,7 +116,7 @@ export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', t
     rec.current = null
     setElapsed(0)
     bars.current.forEach((el) => el && (el.style.transform = ''))
-    setState('ready')
+    setState(intro ? 'intro' : 'ready')
   }
 
   const finish = async () => {
@@ -104,6 +138,29 @@ export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', t
         <footer className="capture-foot">
           <button className="primary tall" disabled={!typing.trim()} onClick={() => onType(typing.trim())}>That's everything</button>
         </footer>
+      </div>
+    )
+  }
+
+  if (state === 'intro') {
+    const heading = title ?? withName(line, profile?.name)
+    return (
+      <div className="capture">
+        <div className="glow strong" aria-hidden="true" />
+        <header className="capture-top">
+          <button className="back-link" onClick={onCancel}>{cancelLabel}</button>
+        </header>
+        <div className="capture-body capture-intro">
+          <div className="intro-head">
+            <h1 className="intro-title">{heading}</h1>
+            {sub && <p className="intro-sub">{sub}</p>}
+          </div>
+          <div className="intro-actions">
+            <button className="intro-go" onClick={begin}><IconMic size={20} />Start talking</button>
+            {onType && <button className="intro-alt" onClick={() => setTyping('')}>Type instead</button>}
+          </div>
+          {footnote && <span className="muted small center">{footnote}</span>}
+        </div>
       </div>
     )
   }
@@ -148,7 +205,6 @@ export function Recorder({ onCancel, onFinish, onType, cancelLabel = 'Cancel', t
             <span className="round small spacer" aria-hidden="true" />
           </div>
         )}
-        {onType && state === 'ready' && <button className="link-btn type-instead" onClick={() => setTyping('')}>Type instead</button>}
       </div>
 
       <footer className="capture-foot column">
